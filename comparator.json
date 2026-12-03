@@ -1,0 +1,26 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OeisA400412.srsParts_eq_twoDenseBlocks",
+    "OeisA400412.T_eq_srs_sInf",
+    "OeisA400412.vanishing_and_prime_rows",
+    "OeisA400412.col1_and_col2_classification",
+    "OeisA400412.row8_col3_eq",
+    "OeisA400412.col3_classification_and_odd",
+    "OeisA400412.column_infinitely_nonmonotone",
+    "OeisA400412.hoft_conjecture_two",
+    "OeisA400412.twice_prime_support_and_odd",
+    "OeisA400412.col27_prime_square_exact",
+    "OeisA400412.prime_square_odd_below_27",
+    "OeisA400412.col33_prime_square_exact",
+    "OeisA400412.col55_prime_square_exact",
+    "OeisA400412.hoft_conjecture_one_false"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

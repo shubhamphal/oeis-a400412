@@ -1,0 +1,174 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Parity, Support, and Non-Monotonicity of the Symmetric Representation Triangle OEIS A400412"
+  description: >-
+    Lean 4 formalization and companion AMS paper (paper/oeis_a400412.tex)
+    resolving the open conjectures and questions posed by Hartmut F. W. Hoft in
+    OEIS entry A400412 (September 25, 2026) on the triangle T(n, k) (1 <= k <= n),
+    the least positive integer v with n odd divisors and k parts in Omar E. Pol's
+    symmetric representation SRS(v) of sigma(v) (equivalently, k maximal 2-dense
+    contiguous blocks of positive divisors, OEIS A237271), or 0 if none exists.
+    Importing only Mathlib.NumberTheory.Bertrand and Mathlib.NumberTheory.Chebyshev,
+    disproves Conjecture (1) across prime-square rows n = p^2 in columns k = 27
+    (p >= 17, T(p^2, 27) = 2 * 1133^(p-1), oddT = 1651^(p-1)), k = 33 (p >= 19,
+    T(p^2, 33) = 2 * 371^(p-1), oddT = 1147^(p-1)), and k = 55 (p >= 29,
+    T(p^2, 55) = 2 * 329^(p-1); oddT = 695^(p-1) for p >= 31), proves sharpness of
+    the threshold k = 27 on prime-square rows (T(p^2, k) odd for 3 <= k <= 26,
+    p >= 17), proves Conjecture (2) (T(2p, k) = 0 for prime p and even 4 <= k < p,
+    including T(10, 4) = 0) together with the full support and oddness (k >= 3) of
+    rows 2p, classifies prime rows and columns 1, 2, 3 (proving T(n, 3) always odd,
+    T(8, 3) = 135, and T(n, 3) = minOddWithDivisors n for admissible n != 8),
+    proves every column k >= 1 has infinitely many strict inversions and strict
+    ascents, and includes a self-contained equivalence between SRS(v) parts and
+    maximal 2-dense divisor blocks for all v >= 1.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11A25", "11B83", "11N25"]
+
+sources:
+  - title: "Parity, Support, and Non-Monotonicity of the Symmetric Representation Triangle OEIS A400412"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/oeis_a400412.tex"
+    relationship: "other"
+    note: "Original refutation of Conjecture (1) of OEIS A400412 on prime-square rows in columns 27, 33, and 55 (with sharp threshold k = 27), proof of Conjecture (2) and T(10, 4) = 0 with full row-2p support and oddness via degree-30 Chebyshev prime bounds, classification of columns 1, 2, 3, proof of universal column non-monotonicity, and self-contained SRS/2-dense equivalence; formalized in OeisA400412.lean with paper/oeis_a400412.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Entry A400412 in The On-Line Encyclopedia of Integer Sequences"
+    authors:
+      - "Hartmut F. W. Hoft"
+    type: "website"
+    location: "https://oeis.org/A400412"
+    relationship: "background"
+    note: "Source OEIS entry A400412 (authored September 25, 2026; revision 27, October 25, 2026; with comment by Omar E. Pol, October 16, 2026, linking column 1 to OEIS A398694), defining T(n, k) via SRS(v) parts and maximal 2-dense sublists of divisors (OEIS A237271), posing Conjectures (1) and (2), leaving T(10, 4) open, and observing column non-monotonicity."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete proof over two Mathlib imports of all fourteen exported theorems in
+    namespace OeisA400412: (1) srsParts_eq_twoDenseBlocks; (2) T_eq_srs_sInf;
+    (3) vanishing_and_prime_rows; (4) col1_and_col2_classification;
+    (5) row8_col3_eq; (6) col3_classification_and_odd;
+    (7) column_infinitely_nonmonotone; (8) hoft_conjecture_two;
+    (9) twice_prime_support_and_odd; (10) col27_prime_square_exact;
+    (11) prime_square_odd_below_27; (12) col33_prime_square_exact;
+    (13) col55_prime_square_exact; and (14) hoft_conjecture_one_false.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent kernel and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 2 hours end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from OEIS entry A400412 (September 25, 2026); formalized directly over two Mathlib imports without sorry, decide, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents proved all results, formalized OeisA400412.lean, and prepared paper/oeis_a400412.tex."
+
+fidelity:
+  divergences: >-
+    None. oddDivisorCount, countTwoDenseBlocks, twoDenseBlocks, and T formalize
+    the OEIS A400412 definition via maximal 2-dense contiguous blocks of sorted
+    positive divisors (with Nat.sInf returning 0 when empty); srsRowBound,
+    srsStep, srsWidth, countPosRuns, and srsParts formalize Omar E. Pol's
+    symmetric-representation part count (OEIS A237271), proved equal to
+    twoDenseBlocks for all v >= 1 in srsParts_eq_twoDenseBlocks and T_eq_srs_sInf;
+    and all 48 published OEIS A400412 entries match T(n, k) verbatim.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel, leanchecker, and comparator across all fourteen exported theorems (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity check against OEIS A400412, and programmatic declaration-level alignment check against paper/oeis_a400412.tex."
+
+alignment:
+  namespace: "OeisA400412"
+  statements:
+    - source: "Proposition 1.1 (paper/oeis_a400412.tex); equivalence of SRS parts and maximal 2-dense divisor blocks"
+      lean: "OeisA400412.srsParts_eq_twoDenseBlocks"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Proves srsParts v = twoDenseBlocks v for all v >= 1."
+    - source: "Proposition 1.1 (paper/oeis_a400412.tex); equivalence of the two OEIS A400412 definitions of T(n, k)"
+      lean: "OeisA400412.T_eq_srs_sInf"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Identifies T n k with sInf {v | 0 < v /\\ oddDivisorCount v = n /\\ srsParts v = k} for all n, k."
+    - source: "Theorem 1.5(i) (paper/oeis_a400412.tex); domain/parity vanishing and exact prime rows"
+      lean: "OeisA400412.vanishing_and_prime_rows"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Proves T(n, k) = 0 for k > n and for odd n with even k, and T(p, 1) = 2 * 3^(p-1), T(p, p) = 3^(p-1), and T(p, k) = 0 (1 < k < p) for all prime p."
+    - source: "Theorem 1.5(ii) (paper/oeis_a400412.tex); closed form and parity of columns 1 and 2"
+      lean: "OeisA400412.col1_and_col2_classification"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Proves T(1, 1) = 1, T(n, 1) = 2 * minOddWithDivisors n > 0 (even) for all n >= 2, T(2, 2) = 3, and T(n, 2) > 0 (even) for all even n >= 4."
+    - source: "Theorem 1.5(iii) (paper/oeis_a400412.tex); column-3 exception at row n = 8"
+      lean: "OeisA400412.row8_col3_eq"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Proves T(8, 3) = 135, minOddWithDivisors 8 = 105, and twoDenseBlocks 105 = 4."
+    - source: "Theorem 1.5(iii) (paper/oeis_a400412.tex); complete classification and universal oddness of column 3"
+      lean: "OeisA400412.col3_classification_and_odd"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Proves for all n >= 1 that T(n, 3) > 0 iff n = 3 or composite n >= 4, T(n, 3) is odd whenever positive, and T(n, 3) = minOddWithDivisors n for n != 8."
+    - source: "Theorem 1.6 (paper/oeis_a400412.tex); universal column non-monotonicity"
+      lean: "OeisA400412.column_infinitely_nonmonotone"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Proves every column k >= 1 contains arbitrarily large strict inversions and arbitrarily large strict ascents among positive entries."
+    - source: "Theorem 1.4(i) (paper/oeis_a400412.tex); proof of Hoft's Conjecture (2) and T(10, 4) = 0"
+      lean: "OeisA400412.hoft_conjecture_two"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Proves T(2p, k) = 0 for all prime p and even 4 <= k < p, and T(10, 4) = 0."
+    - source: "Theorem 1.4(ii)--(iii) (paper/oeis_a400412.tex); exact support and oddness of rows 2p"
+      lean: "OeisA400412.twice_prime_support_and_odd"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Characterizes T(2p, k) > 0 for all prime p and 1 <= k <= 2p, and proves Odd (T(2p, k)) whenever k >= 3 and T(2p, k) > 0."
+    - source: "Theorem 1.2(i) (paper/oeis_a400412.tex); exact column-27 prime-square formula"
+      lean: "OeisA400412.col27_prime_square_exact"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Proves T(p^2, 27) = 2 * 1133^(p-1) (even) and oddT(p^2, 27) = 1651^(p-1) for all primes p >= 17."
+    - source: "Theorem 1.2(ii) (paper/oeis_a400412.tex); sharpness of column 27 on prime-square rows"
+      lean: "OeisA400412.prime_square_odd_below_27"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Proves Odd (T(p^2, k)) for all primes p >= 17 and all 3 <= k <= 26 with T(p^2, k) > 0."
+    - source: "Theorem 1.2(iii) (paper/oeis_a400412.tex); exact column-33 prime-square formula"
+      lean: "OeisA400412.col33_prime_square_exact"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Proves T(p^2, 33) = 2 * 371^(p-1) (even) and oddT(p^2, 33) = 1147^(p-1) for all primes p >= 19."
+    - source: "Theorem 1.2(iv) (paper/oeis_a400412.tex); exact column-55 prime-square formula"
+      lean: "OeisA400412.col55_prime_square_exact"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Proves T(p^2, 55) = 2 * 329^(p-1) (even) for all primes p >= 29 and oddT(p^2, 55) = 695^(p-1) for all primes p >= 31."
+    - source: "Corollary 1.3 (paper/oeis_a400412.tex); refutation of Hoft's Conjecture (1) in OEIS A400412"
+      lean: "OeisA400412.hoft_conjecture_one_false"
+      module: "OeisA400412"
+      status: "proved"
+      note: "Proves not (forall n k : N, 3 <= k -> k <= n -> 0 < T n k -> Odd (T n k))."

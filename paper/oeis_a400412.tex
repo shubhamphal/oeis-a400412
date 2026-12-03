@@ -1,0 +1,1361 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\tauodd}{\tau_{\mathrm{odd}}}
+\newcommand{\Todd}{T_{\mathrm{odd}}}
+\newcommand{\muodd}{\mu_{\mathrm{odd}}}
+\newcommand{\SRS}{\mathrm{SRS}}
+\newcommand{\PSRS}{P_{\mathrm{SRS}}}
+\newcommand{\rmlcm}{\mathrm{lcm}}
+\newcommand{\rmrev}{\mathrm{rev}}
+\newcommand{\leandecl}[2]{{\def\_{\textunderscore\allowbreak}\texttt{#1}} (\texttt{\#L#2})}
+\newcommand{\leanid}[1]{{\def\_{\textunderscore\allowbreak}\texttt{#1}}}
+
+\title[The Symmetric Representation Triangle OEIS A400412]{Parity, Support, and Non-Monotonicity of the Symmetric Representation Triangle OEIS A400412}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11A25; Secondary 11B83, 11N25}
+\keywords{Symmetric representation of sigma, maximal 2-dense divisor blocks, odd divisors, multiplicative divisor gaps, quadratic near-resonance, Chebyshev prime bounds, OEIS A400412, OEIS A237271, OEIS A038547}
+
+\begin{document}
+
+\begin{abstract}
+For each integer $v \ge 1$, let $\tauodd(v)$ denote the number of positive odd
+divisors of $v$, and let $B(v)$ denote the number of parts in Omar E. Pol's
+symmetric representation $\SRS(v)$ of the sum-of-divisors function $\sigma(v)$,
+or equivalently the number of maximal $2$-dense contiguous blocks in the
+increasing list of positive divisors of $v$ (OEIS A237271). In OEIS entry
+A400412 (authored September~25, 2026), Hartmut F. W. Hoft introduced the
+triangle $T(n, k)$ ($1 \le k \le n$), defined as the least integer $v \ge 1$
+with $\tauodd(v) = n$ and $B(v) = k$, or $0$ if no such $v$ exists, and posed
+two conjectures together with an entry determination and a column
+non-monotonicity problem: (1)~whether every positive value $T(n, k)$ with
+$3 \le k \le n$ is odd; (2)~whether $T(2p, k) = 0$ for every prime $p$ and
+every even $k$ with $4 \le k < p$, including the undetermined entry $T(10, 4)$;
+and whether non-monotonicity persists across the columns of $T(n, k)$.
+
+We resolve all of these problems unconditionally. First, we disprove
+Conjecture~(1) across infinitely many prime-square rows $n = p^2$ in three
+columns by exploiting quadratic near-resonance $q_2 \approx q_1^2$ between odd
+prime factors: for every prime $p \ge 17$, $T(p^2, 27) = 2 \cdot 1133^{p-1}$ and
+$\Todd(p^2, 27) = 1651^{p-1}$ (so $T(289, 27) = 2 \cdot 1133^{16}$ is even); for
+every prime $p \ge 19$, $T(p^2, 33) = 2 \cdot 371^{p-1}$ and
+$\Todd(p^2, 33) = 1147^{p-1}$; and for every prime $p \ge 29$,
+$T(p^2, 55) = 2 \cdot 329^{p-1}$ (with $\Todd(p^2, 55) = 695^{p-1}$ for all
+primes $p \ge 31$). In each column the ratio $T(p^2, k) / \Todd(p^2, k)$ decays
+exponentially to $0$, and we prove that $k = 27$ is the sharp threshold column
+on prime-square rows: for every prime $p \ge 17$ and every $3 \le k \le 26$ with
+$T(p^2, k) > 0$, $T(p^2, k)$ is odd. Second, we prove Conjecture~(2) in full
+(in particular $T(10, 4) = 0$), and via an elementary degree-$30$ Chebyshev
+prime bound for $(\frac{1}{2} 3^{j+1}, 2 \cdot 3^j)$ we classify the complete
+support of row $2p$ and prove that $T(2p, k)$ is odd for every $3 \le k \le 2p$
+with $T(2p, k) > 0$. Third, we classify columns $k = 1, 2, 3$, showing that
+$T(n, 3)$ is always odd when positive, $T(8, 3) = 135$, and $T(n, 3)$ equals the
+least odd integer with $n$ divisors (OEIS A038547) for every admissible
+$n \ne 8$. Fourth, we prove that every column $k \ge 1$ contains infinitely many
+strict inversions and infinitely many strict ascents among its positive entries.
+Finally, we include a self-contained equivalence between $\SRS(v)$ parts and
+$B(v)$ for all $v \ge 1$. All definitions and theorems are mechanically verified
+in Lean~4 with Mathlib from the standard kernel axioms alone.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The symmetric representation of sigma and OEIS A400412}\label{subsec:defs}
+
+For a positive integer $v$, write $1 = d_1 < d_2 < \dots < d_{\tau(v)} = v$ for
+the strictly increasing list of positive divisors of $v$, and let
+\[
+  \tauodd(v) = \bigl|\{d \in \N : d \mid v \text{ and } d \text{ is odd}\}\bigr|
+\]
+denote the number of positive odd divisors of $v$. Following Saias~\cite{Saias1997},
+a finite increasing list $(d_i, d_{i+1}, \dots, d_j)$ of positive integers is
+called \emph{$M$-dense} (for an integer $M \ge 1$) if $d_{t+1} \le M d_t$ for
+every $i \le t < j$. Partitioning the divisor list $(d_1, \dots, d_{\tau(v)})$
+at every strict gap $d_{t+1} > 2 d_t$ decomposes the positive divisors of $v$
+into maximal $2$-dense contiguous blocks; the number of such blocks is
+\[
+  B(v) = 1 + \bigl|\{1 \le t < \tau(v) : d_{t+1} > 2 d_t\}\bigr|.
+\]
+
+In OEIS A237271~\cite{PolOEIS} (together with A237270 and A237593), Omar E. Pol
+defined the \emph{symmetric representation of sigma}, $\SRS(v)$, via a pair of
+coupled symmetric Dyck-path boundaries of length
+\[
+  r(v) = \max\{r \in \N : r(r + 1) \le 2 v\}
+       = \left\lfloor \frac{\sqrt{8 v + 1} - 1}{2} \right\rfloor.
+\]
+For each leg index $i \ge 1$, the signed step given by row $v$ of OEIS A237048 is
+\[
+  \delta(v, i) =
+  \begin{cases}
+    +1, & \text{if } i \text{ is odd and } i \mid v, \\
+    -1, & \text{if } i \text{ is even, } i \mid 2 v,
+          \text{ and } 2 v / i \text{ is odd}, \\
+    0,  & \text{otherwise.}
+  \end{cases}
+\]
+The upper-half diagonal widths (OEIS A249223) are the partial sums
+\[
+  w(v, j) = \sum_{i=1}^{j} \delta(v, i) \qquad (1 \le j \le r(v)),
+\]
+and concatenating the upper-half profile $H(v) = (w(v, 1), \dots, w(v, r(v)))$
+with its reversal yields the full symmetric width profile
+\[
+  W(v) = \bigl(w(v, 1), \dots, w(v, r(v)), w(v, r(v)), \dots, w(v, 1)\bigr),
+\]
+where duplicating the central entry $w(v, r(v))$ preserves the number of
+positive runs and agrees with that of the length-$(2 r(v) - 1)$ palindrome. As
+established by Hoft~\cite{HoftSigma}, the areas enclosed between the two
+coupled profiles sum to $\sigma(v)$, and $w(v, j) \ge 0$ for every
+$1 \le j \le r(v)$; the number of \emph{parts} $\PSRS(v)$ of $\SRS(v)$
+(OEIS A237271) is the number of maximal contiguous runs of strictly positive
+entries in $W(v)$. Hoft~\cite{Hoft2026Mar} proved that $\PSRS(v) = B(v)$ for
+every $v \ge 1$; an independent proof in the context of Pol's subpart sequences
+OEIS A400974, A280940, and A384225 was subsequently given by
+Levinstein~\cite{Levinstein2026}.
+
+In OEIS entry A400412~\cite{HoftA400412} (authored September~25, 2026; created
+October~14, 2026; revision~27, October~25, 2026, with a comment by Omar E. Pol
+dated October~16, 2026), Hartmut F. W. Hoft defined the triangular array
+$T(n, k)$ for $1 \le k \le n$ by
+\[
+  T(n, k) = \min\bigl\{v \in \N_{\ge 1} :
+    \tauodd(v) = n \text{ and } \PSRS(v) = k\bigr\},
+\]
+with $T(n, k) = 0$ when the set on the right is empty (and we adopt the same
+convention for all $n, k \in \N$, so $T(n, k) = 0$ whenever $k = 0$ or $k > n$).
+By the identity $\PSRS(v) = B(v)$, Hoft noted in his opening comment on
+A400412~\cite{HoftA400412} that $T(n, k)$ is equivalently the least integer
+$v \ge 1$ with $\tauodd(v) = n$ and $B(v) = k$, or $0$ if no such integer
+exists. To quantify the separation between even and odd realizations, we define
+\[
+  \Todd(n, k) = \min\bigl\{v \in \N_{\ge 1} :
+    v \text{ is odd},\ \tauodd(v) = n,\text{ and } B(v) = k\bigr\}
+\]
+(equal to $0$ when empty), and write
+\[
+  \muodd(n) = \min\bigl\{m \in \N_{\ge 1} :
+    m \text{ is odd and } \tau(m) = n\bigr\}
+\]
+for the least odd positive integer with $n$ positive divisors (OEIS A038547,
+introduced by Verhoeff~\cite{Verhoeff1999}; compare the classical theory of
+minimal integers with a prescribed divisor count in Alaoglu and
+Erdos~\cite{AlaogluErdos1944} and Brown~\cite{Brown2006}).
+
+Table~\ref{tab:rows} records the exact values of $T(n, k)$ for rows
+$1 \le n \le 12$, matching all $48$ published DATA entries of
+A400412~\cite{HoftA400412} (from $T(1, 1) = 1$ through $T(10, 3) = 405$),
+matching row~$12$ from Hoft's example table, and incorporating our evaluation
+$T(10, 4) = 0$.
+
+\begin{table}[ht]
+\centering
+\caption{Exact rows $1 \le n \le 12$ of the triangle $T(n, k)$ (OEIS A400412),
+including $T(10, 4) = 0$.}\label{tab:rows}
+\small
+\begin{tabular}{@{}r>{\raggedright\arraybackslash}p{0.84\textwidth}@{}}
+\toprule
+$n$ & $T(n, 1),\, T(n, 2),\, \dots,\, T(n, n)$ \\
+\midrule
+$1$  & $1$ \\
+$2$  & $6,\, 3$ \\
+$3$  & $18,\, 0,\, 9$ \\
+$4$  & $30,\, 78,\, 15,\, 21$ \\
+$5$  & $162,\, 0,\, 0,\, 0,\, 81$ \\
+$6$  & $90,\, 666,\, 45,\, 75,\, 63,\, 147$ \\
+$7$  & $1458,\, 0,\, 0,\, 0,\, 0,\, 0,\, 729$ \\
+$8$  & $210,\, 1830,\, 135,\, 105,\, 165,\, 189,\, 357,\, 903$ \\
+$9$  & $450,\, 0,\, 225,\, 0,\, 1225,\, 0,\, 441,\, 0,\, 3025$ \\
+$10$ & $810,\, 53622,\, 405,\, 0,\, 1377,\, 1875,\, 567,\, 1539,\, 4779,\, 6875$ \\
+$11$ & $118098,\, 0,\, 0,\, 0,\, 0,\, 0,\, 0,\, 0,\, 0,\, 0,\, 59049$ \\
+$12$ & $630,\, 16290,\, 315,\, 495,\, 525,\, 1071,\, 1287,\, 1197,\, 2499,\, 6069,\, 13915,\, 29095$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In A400412~\cite{HoftA400412}, Hoft noted that $T(n, 1)$ is even for $n \ge 2$
+and $T(n, 2)$ is even for even $n \ge 4$, observed that the positive values in
+the columns are not monotone increasing (for instance
+$T(5, 1) = 162 > 90 = T(6, 1)$, $T(10, 2) = 53622 > 16290 = T(12, 2)$, and
+$T(10, 3) = 405 > 315 = T(12, 3)$), reported that $T(10, 4)$ either exceeds
+$10^9$ or equals $0$, and formulated two explicit conjectures:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+\item \emph{Conjecture~\textup{(1)} \textup{(Hoft~\cite{HoftA400412})}.}
+  For all $3 \le k \le n$ with $T(n, k) > 0$, the integer $T(n, k)$ is odd.
+\item \emph{Conjecture~\textup{(2)} \textup{(Hoft~\cite{HoftA400412})}.}
+  For every prime $p$ and every even integer $k$ with $4 \le k < p$, one has
+  $T(2p, k) = 0$.
+\end{enumerate}
+Prior to the present work, the only column formula recorded in the literature
+was the column-$1$ identity $T(n, 1) = 2 \muodd(n)$ for $n \ge 2$ noted in
+Pol's companion sequence OEIS A398694~\cite{PolOEIS}; neither
+Hoft~\cite{HoftSigma,Hoft2026Mar} nor Levinstein~\cite{Levinstein2026} analyzes
+the minimization problem $T(n, k)$, its parity for $k \ge 3$, the vanishing or
+support of rows $2p$, column~$3$, or column non-monotonicity.
+
+\subsection{Summary of main results}\label{subsec:results}
+
+We resolve Conjectures~(1) and~(2), establish $T(10, 4) = 0$, determine the
+sharp prime-square threshold column for Conjecture~(1), classify the full
+support and parity of rows $2p$ and columns $1, 2, 3$, and prove universal
+non-monotonicity for every column $k \ge 1$.
+
+Our first preparatory result provides a self-contained formalization of the
+equivalence between the two definitions in A400412 (following the known identity
+of Hoft~\cite{Hoft2026Mar} and Levinstein~\cite{Levinstein2026}, included so
+that every theorem applies directly to Pol's Dyck-path formulation without
+external hypotheses).
+
+\begin{proposition}[Equivalence of SRS parts and maximal $2$-dense blocks]\label{prop:srs}
+For every integer $v \ge 1$, one has $\PSRS(v) = B(v)$. Consequently, for all
+$n, k \in \N$,
+\begin{align*}
+  T(n, k)
+  &= \inf\bigl\{v \in \N : v > 0,\ \tauodd(v) = n,\text{ and } B(v) = k\bigr\} \\
+  &= \inf\bigl\{v \in \N : v > 0,\ \tauodd(v) = n,\text{ and } \PSRS(v) = k\bigr\},
+\end{align*}
+where $\inf \emptyset = 0$ in $\N$.
+\end{proposition}
+
+Our main negative theorem refutes Conjecture~(1) across three infinite families
+of prime-square rows $n = p^2$ and identifies $k = 27$ as the exact least
+counterexample column on all prime-square rows $p^2$ ($p \ge 17$).
+
+\begin{theorem}[Exact prime-square counterexample families and threshold $k = 27$]\label{thm:psq}
+The prime-square rows of $T(n, k)$ satisfy the following statements:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item \emph{Column $27$ (first counterexample column).} For every prime
+  $p \ge 17$,
+  \[
+    T(p^2, 27) = 2 \cdot 1133^{p-1} = 2 \cdot 11^{p-1} \cdot 103^{p-1}, \qquad
+    \Todd(p^2, 27) = 1651^{p-1} = 13^{p-1} \cdot 127^{p-1}.
+  \]
+  In particular, $T(p^2, 27)$ is even for every prime $p \ge 17$, starting at
+  $T(289, 27) = 2 \cdot 1133^{16}$, and
+  $T(p^2, 27) / \Todd(p^2, 27) = 2 (1133 / 1651)^{p-1} \to 0$ as $p \to \infty$
+  \textup{(}equal to $4.839 \times 10^{-3}$ at $p = 17$\textup{)}.
+\item \emph{Sharpness of column $27$ on prime-square rows.} For every prime
+  $p \ge 17$ and every integer $3 \le k \le 26$ with $T(p^2, k) > 0$, the
+  integer $T(p^2, k)$ is odd.
+\item \emph{Column $33$.} For every prime $p \ge 19$,
+  \[
+    T(p^2, 33) = 2 \cdot 371^{p-1} = 2 \cdot 7^{p-1} \cdot 53^{p-1}, \qquad
+    \Todd(p^2, 33) = 1147^{p-1} = 31^{p-1} \cdot 37^{p-1}.
+  \]
+  In particular, $T(p^2, 33)$ is even and
+  $T(p^2, 33) / \Todd(p^2, 33) = 2 (371 / 1147)^{p-1} \to 0$ as $p \to \infty$
+  \textup{(}equal to $3.003 \times 10^{-9}$ at $p = 19$\textup{)}.
+\item \emph{Column $55$.} For every prime $p \ge 29$,
+  $T(p^2, 55) = 2 \cdot 329^{p-1} = 2 \cdot 7^{p-1} \cdot 47^{p-1}$ is even,
+  and for every prime $p \ge 31$,
+  $\Todd(p^2, 55) = 695^{p-1} = 5^{p-1} \cdot 139^{p-1}$, with
+  $T(p^2, 55) / \Todd(p^2, 55) = 2 (329 / 695)^{p-1} \to 0$ as $p \to \infty$
+  \textup{(}equal to $3.609 \times 10^{-10}$ at $p = 31$\textup{)}.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Refutation of Hoft's Conjecture~(1)]\label{cor:conj1}
+Conjecture~\textup{(1)} of OEIS A400412 is false: there exist integers $n, k$
+with $3 \le k \le n$ and $T(n, k) > 0$ such that $T(n, k)$ is even, for example
+$(n, k) = (289, 27)$ with $T(289, 27) = 2 \cdot 1133^{16}$, and
+$(n, k) = (361, 33)$ with $T(361, 33) = 2 \cdot 371^{18}$.
+\end{corollary}
+
+The mechanism explaining why Conjecture~(1) holds for small $n$ and $k$ yet
+fails decisively at $k \in \{27, 33, 55\}$ on rows $n = p^2$ is a competition
+between dyadic merging and logarithmic near-resonance. Writing $v = 2^e m$ with
+$m$ odd, $B(2^e m)$ equals the number of maximal $2^{e+1}$-dense blocks of the
+divisors of $m$ alone (Lemma~\ref{lem:dyadic}). Passing from $e = 0$ ($M = 2$)
+to $e = 1$ ($M = 4$) widens the merging ratio from $2$ to $4$, which ordinarily
+reduces the block count and forces an even candidate to employ larger odd
+primes. On prime-square rows $n = p^2$, however, a two-prime odd part
+$m = (q_1 q_2)^{p-1}$ generates the square divisor lattice
+$\{q_1^i q_2^j : 0 \le i, j \le p - 1\}$, where multiplicative drift between
+$q_2$ and $q_1^s$ accumulates over $t$ steps before crossing $M$, yielding
+$2 s (t + 1) + 1$ blocks when $q_1^s < q_2 \le M q_1^s$ and
+$2 s (t + 1) - 1$ blocks when $q_1^{s-1} \le q_2 < q_1^s \le M q_2$. When a
+small prime pair $(q_1, q_2)$ hits a quadratic near-resonance $q_2 \approx q_1^2$
+tuned to $M = 4$---namely $(11, 103)$ with $103 / 121 = 0.8512\dots$ for
+$k = 27$, $(7, 53)$ with $53 / 49 = 1.0816\dots$ for $k = 33$, and $(7, 47)$
+with $47 / 49 = 0.9591\dots$ for $k = 55$---while no smaller pair attains the
+exact target $k$ at $M = 2$, the base $q_1 q_2$ lies strictly below the minimal
+odd base $r_1 r_2$, and the $(p - 1)$-th power overwhelms the factor of $2$.
+
+Our second main theorem proves Conjecture~(2) unconditionally, determines
+$T(10, 4) = 0$, and gives the complete support and oddness (for $k \ge 3$) of
+every row $2p$ with $p$ prime.
+
+\begin{theorem}[Proof of Conjecture~(2) and complete theory of rows $2p$]\label{thm:2p}
+For every prime $p$:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item \emph{Conjecture~\textup{(2)} and $T(10, 4) = 0$.} For every even integer
+  $k$ with $4 \le k < p$, one has $T(2p, k) = 0$. In particular, $T(10, 4) = 0$.
+\item \emph{Exact positive support of row $2p$.} For every integer
+  $1 \le k \le 2p$, one has $T(2p, k) > 0$ if and only if $k = 1$, $k = 2$,
+  \textup{(}$k$ is odd and $k < p$\textup{)}, or $p \le k$.
+\item \emph{Validity of Conjecture~\textup{(1)} on rows $2p$.} For every integer
+  $3 \le k \le 2p$ with $T(2p, k) > 0$, the integer $T(2p, k)$ is odd.
+\end{enumerate}
+\end{theorem}
+
+Our third main theorem classifies domain vanishing, prime rows, and columns
+$k = 1, 2, 3$, proving Conjecture~(1) throughout column~$3$ and relating
+$T(n, 3)$ to $\muodd(n)$ (OEIS A038547).
+
+\begin{theorem}[Vanishing, prime rows, and columns $1, 2, 3$]\label{thm:cols}
+The triangle $T(n, k)$ satisfies:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item \emph{Domain vanishing and prime rows.} One has $T(n, k) = 0$ whenever
+  $k > n$ or whenever $n$ is odd and $k$ is even. For every prime $p$, one has
+  $T(p, 1) = 2 \cdot 3^{p-1}$, $T(p, p) = 3^{p-1}$, and $T(p, k) = 0$ for all
+  $1 < k < p$.
+\item \emph{Columns $1$ and $2$.} One has $T(1, 1) = 1$, and for every
+  $n \ge 2$, $T(n, 1) = 2 \muodd(n) > 0$ is even
+  \textup{(}cf.\ Pol~\cite{PolOEIS}, A398694\textup{)}. In column~$2$,
+  $T(2, 2) = 3$ is odd, $T(n, 2) = 0$ for every odd $n$, and $T(n, 2) > 0$ is
+  even for every even $n \ge 4$.
+\item \emph{Column $3$ and unique exception at $n = 8$.} For every integer
+  $n \ge 1$: $T(n, 3) > 0$ if and only if $n = 3$ or \textup{(}$n \ge 4$ and $n$
+  is not prime\textup{)}; whenever $T(n, 3) > 0$, $T(n, 3)$ is odd; at $n = 8$,
+  $\muodd(8) = 105 = 3 \cdot 5 \cdot 7$, $B(105) = 4$, and
+  $T(8, 3) = 135 = 3^3 \cdot 5$; and for every $n \ne 8$ with $T(n, 3) > 0$,
+  $T(n, 3) = \muodd(n)$.
+\end{enumerate}
+\end{theorem}
+
+Our fourth main theorem resolves Hoft's column non-monotonicity observation for
+every column $k \ge 1$.
+
+\begin{theorem}[Universal column non-monotonicity]\label{thm:nonmono}
+For every integer $k \ge 1$ and every threshold $N \in \N$:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item \emph{Infinitely many strict inversions.} There exist integers
+  $N \le n_1 < n_2$ with $0 < T(n_2, k) < T(n_1, k)$.
+\item \emph{Infinitely many strict ascents.} There exist integers
+  $N \le m_1 < m_2$ with $0 < T(m_1, k) < T(m_2, k)$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Organization of the paper}\label{subsec:org}
+
+Section~\ref{sec:dyadic} establishes the dyadic identity relating $B(2^e m)$ to
+$B_{2^{e+1}}(D(m))$, the divisor-complement involution on the gap
+set, the odd-row parity restriction, and the proof of
+Proposition~\ref{prop:srs}. Section~\ref{sec:psq} proves the two-vector
+corner-trapping upper bound and the rational-weight lattice-gap lower bound on
+square divisor lattices, derives both exact resonant block formulas, and proves
+Theorem~\ref{thm:psq} and Corollary~\ref{cor:conj1}. Section~\ref{sec:2p}
+establishes the alternating block formula for $q_1 q_2^a$, the degree-$30$
+Chebyshev prime theorem for $(\frac{1}{2} 3^{j+1}, 2 \cdot 3^j)$, and
+Theorem~\ref{thm:2p}. Section~\ref{sec:cols} proves Theorem~\ref{thm:cols},
+including multiplicative stability of three $2$-dense blocks along all odd
+primorial powers except $105$. Section~\ref{sec:nonmono} proves
+Theorem~\ref{thm:nonmono}, and Section~\ref{sec:lean} documents the Lean~4
+formalization.
+
+\section{Dyadic Reduction, Palindromic Parity, and SRS Equivalence}\label{sec:dyadic}
+
+\subsection{Reduction to \texorpdfstring{$M$}{M}-dense blocks of odd divisors}\label{subsec:mdense}
+
+For any integer $M \ge 1$ and any nonempty finite set $S \subset \N_{\ge 1}$,
+define the \emph{$M$-gap set} of $S$ by
+\[
+  G_M(S) = \bigl\{x \in S : (\exists y \in S,\ x < y) \text{ and }
+    (\forall y \in S,\ x < y \implies M x < y)\bigr\},
+\]
+and set $B_M(S) = 1 + |G_M(S)|$. By induction on the sorted list of $S$, an
+element $x \in S$ belongs to $G_M(S)$ if and only if $x < \max(S)$ and its
+immediate successor $x^+ = \min\{y \in S : x < y\}$ satisfies $x^+ > M x$. Thus
+$B_M(S)$ coincides with the recursive block count of the sorted list of $S$,
+and $B(v) = B_2(D(v))$, where $D(v)$ is the set of positive divisors of $v$.
+Moreover, $1 \le B_M(S) \le |S|$, and $G_{M_2}(S) \subseteq G_{M_1}(S)$ whenever
+$M_1 \le M_2$, so $B_M(S)$ is nonincreasing in $M$.
+
+\begin{lemma}[Dyadic factorization of $\tauodd$ and $B$]\label{lem:dyadic}
+Every integer $v \ge 1$ factors uniquely as $v = 2^e m$ with $e \ge 0$ and
+$m \ge 1$ odd, and satisfies
+\[
+  \tauodd(2^e m) = \tau(m), \qquad B(2^e m) = B_{2^{e+1}}(D(m)).
+\]
+In particular, $1 \le B(v) \le \tauodd(v)$ for all $v \ge 1$.
+\end{lemma}
+
+\begin{proof}
+The positive divisors of $2^e m$ are the integers $2^i d$ with $0 \le i \le e$
+and $d \in D(m)$. Restricting to odd divisors forces $i = 0$, giving
+$\tauodd(2^e m) = |D(m)| = \tau(m)$. Set $M = 2^{e+1}$; we show that the map
+$\Phi : G_M(D(m)) \to G_2(D(2^e m))$, $\Phi(d) = 2^e d$, is bijective.
+
+If $d \in G_M(D(m))$, then $d < m$ implies $2^e d < 2^e m$, and any
+$y = 2^i d' \in D(2^e m)$ with $y > 2^e d$ satisfies $d' > 2^{e-i} d \ge d$,
+hence $d' > M d = 2^{e+1} d$, and therefore
+$y = 2^i d' > 2^{i+e+1} d \ge 2 (2^e d)$; thus $2^e d \in G_2(D(2^e m))$.
+Conversely, let $x = 2^i d \in G_2(D(2^e m))$. If $i < e$, then
+$y = 2^{i+1} d \in D(2^e m)$ satisfies $x < y = 2 x$, contradicting
+$x \in G_2(D(2^e m))$. Hence $i = e$, and $x < 2^e m$ gives $d < m$. For any
+$d' \in D(m)$ with $d' > d$, we cannot have $d' \le 2^e d$ (otherwise the least
+$j \in \{0, \dots, e\}$ with $2^j d' > 2^e d$ satisfies $j \ge 1$ and
+$2^e d < 2^j d' \le 2 (2^e d)$), so $d' > 2^e d$ and $x \in G_2(D(2^e m))$ gives
+$d' > 2 (2^e d) = M d$. Thus $d \in G_M(D(m))$, $\Phi$ is bijective, and
+$B(2^e m) = 1 + |G_2(D(2^e m))| = 1 + |G_M(D(m))| = B_M(D(m))$.
+\end{proof}
+
+\subsection{Complement involution and odd-row parity}\label{subsec:inv}
+
+For $m \ge 1$ and $d \in G_M(D(m))$, write $d^+ = \min\{y \in D(m) : y > d\}$
+and set $\iota_m(d) = m / d^+$.
+
+\begin{lemma}[Divisor-complement involution]\label{lem:inv}
+For every $M \ge 1$ and $m \ge 1$, the map $\iota_m$ is an involution of
+$G_M(D(m))$ onto itself satisfying $(\iota_m(d))^+ = m / d$ and
+$\iota_m(\iota_m(d)) = d$. If $\tau(m)$ is odd, then $\iota_m$ has no fixed
+points, $|G_M(D(m))|$ is even, and $B_M(D(m))$ is odd.
+\end{lemma}
+
+\begin{proof}
+Since $d < d^+$ are adjacent divisors of $m$, the complementary divisors
+$m / d^+ < m / d$ are also adjacent in $D(m)$ and satisfy
+$(m / d) / (m / d^+) = d^+ / d > M$. Hence $\iota_m(d) \in G_M(D(m))$ with
+$(\iota_m(d))^+ = m / d$, so $\iota_m(\iota_m(d)) = m / (m / d) = d$. When
+$\tau(m) = \prod_q (v_q(m) + 1)$ is odd, every prime exponent $v_q(m)$ is even,
+so $m = u^2$ with $u \in D(m)$. A fixed point $\iota_m(d) = d$ would give
+$d \cdot d^+ = u^2$ with $d < d^+$, hence $d < u < d^+$, contradicting
+minimality of $d^+$. Thus $\iota_m$ partitions $G_M(D(m))$ into $2$-element
+orbits, so $|G_M(D(m))|$ is even and $B_M(D(m)) = 1 + |G_M(D(m))|$ is odd.
+\end{proof}
+
+By Lemmas~\ref{lem:dyadic} and~\ref{lem:inv}, $\tauodd(v)$ odd forces $B(v)$
+odd, so $T(n, k) = 0$ for odd $n$ and even $k$. We also record two basic
+multiplicative merging properties.
+
+\begin{lemma}[Prime powers and multiplicative merging]\label{lem:merge}
+Let $M \ge 1$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item For any prime $q$ and $a \ge 0$, $B_M(D(q^a)) = 1$ if $q \le M$, and
+  $B_M(D(q^a)) = a + 1$ if $q > M$.
+\item If $m \ge 1$, $q$ is a prime with $q \nmid m$, $B_M(D(m)) = 1$, and
+  $q \le M m$, then $B_M(D(m q^a)) = 1$ for every $a \ge 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(i) holds because consecutive divisors of $q^a$ have ratio $q$. For~(ii),
+induct on $a$. Given $B_M(D(m q^a)) = 1$ and $x \in D(m q^{a+1})$ with
+$x < m q^{a+1}$, write $D(m q^{a+1}) = S_0 \cup S_1$ with $S_0 = D(m q^a)$ and
+$S_1 = q^{a+1} D(m)$. If $x \in S_0$ and $x < m q^a$, the induction hypothesis
+gives $y \in S_0$ with $x < y \le M x$. If $x = m q^a$, then when
+$m q^a < q^{a+1}$ the element $y = q^{a+1} \in S_1$ satisfies
+$x < y \le M m q^a = M x$, while when $q^{a+1} \le m q^a$ the least element
+$q^{a+1} d' \in S_1$ exceeding $m q^a$ has $d' > 1$, so its predecessor
+$d \in D(m)$ satisfies $q^{a+1} d \le m q^a < q^{a+1} d' \le M q^{a+1} d \le M x$.
+If $x = q^{a+1} d \in S_1$ with $d < m$, scaling an $M$-step $d < d' \le M d$ in
+$D(m)$ by $q^{a+1}$ yields $x < q^{a+1} d' \le M x$. Hence
+$G_M(D(m q^{a+1})) = \emptyset$ and $B_M(D(m q^{a+1})) = 1$.
+\end{proof}
+
+\subsection{Self-contained equivalence with SRS parts}\label{subsec:srsproof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:srs}]
+Write $v = 2^e m$ with $e \ge 0$ and $m \ge 1$ odd, and set $M = 2^{e+1}$ and
+$r = r(v) \ge 1$, so $r(r + 1) \le 2 v = M m < (r + 1)(r + 2)$. For any
+$j \ge 1$, an odd $i \in [1, j]$ divides $2^e m$ if and only if $i \in D(m)$ and
+$i \le j$, whereas an even $i \in [1, j]$ divides $M m$ with $M m / i$ odd if
+and only if $i = M d$ for some $d \in D(m)$ with $M d \le j$. Since
+$\{d \in D(m) : M d \le j\} \subseteq \{d \in D(m) : d \le j\}$, we obtain
+\[
+  w(v, j) = \bigl|\{d \in D(m) : d \le j < M d\}\bigr| \ge 0
+  \qquad (j \ge 1).
+\]
+In particular, $w(v, 1) = 1$. For any $1 \le j \le r$, we have $w(v, j) = 0$ if
+and only if there exists $d \in G_M(D(m))$ with $M d \le j < d^+$: if
+$w(v, j) = 0$, then $j < m$ (as $m \le j \le r < M m$ would put $d = m$ in the
+set above), and the largest $d \in D(m)$ with $d \le j$ satisfies $d < m$,
+$M d \le j$, and $j < d^+$, so $d \in G_M(D(m))$; the converse is immediate
+since no divisor lies in $(d, j]$ and every $x \le d$ has $M x \le M d \le j$.
+
+Counting transitions in $W(v) = (H(v), H(v)^{\rmrev})$ from $w(v, 1) = 1 > 0$
+(noting that the central pair $(w(v, r), w(v, r))$ contributes no transition)
+yields $\PSRS(v) = 1 + |T_{\downarrow}| + |T_{\uparrow}|$, where
+\begin{align*}
+  T_{\downarrow} &= \{1 \le j \le r - 1 : w(v, j) > 0 \text{ and } w(v, j + 1) = 0\}, \\
+  T_{\uparrow}   &= \{1 \le j \le r - 1 : w(v, j) = 0 \text{ and } w(v, j + 1) > 0\}.
+\end{align*}
+By the zero-width criterion, $d \mapsto M d - 1$ maps
+$\{d \in G_M(D(m)) : M d \le r\}$ bijectively onto $T_{\downarrow}$ (since
+$M d \ge 2$, $w(v, M d - 1) \ge 1$ via $d$, and $w(v, M d) = 0$ as $M d < d^+$),
+and $d \mapsto d^+ - 1$ maps $\{d \in G_M(D(m)) : d^+ \le r\}$ bijectively onto
+$T_{\uparrow}$ (since $w(v, d^+ - 1) = 0$ and $w(v, d^+) \ge 1$ via $d^+$).
+Moreover, the involution $\iota_m$ of Lemma~\ref{lem:inv} maps
+$\{d \in G_M(D(m)) : M d > r\}$ bijectively onto
+$\{d' \in G_M(D(m)) : (d')^+ \le r\}$: setting $d' = \iota_m(d)$, we have
+$(d')^+ = m / d$, so $M d \ge r + 1$ gives
+$(r + 1)(m / d) \le M m < (r + 1)(r + 2)$ and hence $m / d \le r$, whereas
+$M d \le r$ gives $r (m / d) \ge M m \ge r(r + 1)$ and hence $m / d \ge r + 1$.
+Therefore $|T_{\downarrow}| + |T_{\uparrow}| = |G_M(D(m))|$, and
+$\PSRS(v) = 1 + |G_M(D(m))| = B_M(D(m)) = B(v)$ by Lemma~\ref{lem:dyadic}. The
+identity of the two definitions of $T(n, k)$ follows directly.
+\end{proof}
+
+\section{Two-Vector Lattice Duality and Refutation of Conjecture~(1)}\label{sec:psq}
+
+\subsection{Odd integers with \texorpdfstring{$p^2$}{p\textasciicircum 2} divisors}\label{subsec:psqform}
+
+Let $p$ be an odd prime and set $a = p - 1$. Any odd integer $m \ge 1$ with
+$\tau(m) = \prod_{q \mid m} (v_q(m) + 1) = p^2$ is either $q^{p^2 - 1}$ for an
+odd prime $q \ge 3$, or $(q_1 q_2)^a$ for odd primes $3 \le q_1 < q_2$. By
+Lemma~\ref{lem:merge}(i), $B_M(D(q^{p^2 - 1})) \in \{1, p^2\}$, which misses
+every $k$ with $3 \le k < p^2$. Hence for every prime $p \ge 17$ and every
+$3 \le k \le 55$, any $v \ge 1$ with $\tauodd(v) = p^2$ and $B(v) = k$ takes the
+form
+\[
+  v = 2^e (q_1 q_2)^{p-1}, \qquad e \ge 0,\quad 3 \le q_1 < q_2 \text{ prime},
+  \quad B_{2^{e+1}}\bigl(D(q_1^{p-1} q_2^{p-1})\bigr) = k.
+\]
+
+\subsection{Corner-trapping and rational-weight lattice bounds}\label{subsec:duality}
+
+To bound $B_M(D(q_1^a q_2^a))$ uniformly across all even $a \ge a_0$, we pair a
+corner-trapping upper bound with a rational-weight lower bound on the square
+lattice $[0, a]^2 = \{0, 1, \dots, a\}^2$, whose points index the divisors
+$q_1^i q_2^j$ of $q_1^a q_2^a$.
+
+\begin{lemma}[Two-vector corner-trapping upper bound]\label{lem:upper}
+Let $M \ge 1$, let $q_1 \ne q_2$ be primes, and let
+$a, u_1, v_1, u_2, v_2, G \in \N$ satisfy $u_1, v_1, u_2, v_2 \ge 1$,
+$u_1 + u_2 - 1 \le a$, $v_1 + v_2 - 1 \le a$, and $a + 1$ odd. If
+\[
+  q_1^{u_1} < q_2^{v_1} \le M q_1^{u_1}, \qquad
+  q_2^{v_2} < q_1^{u_2} \le M q_2^{v_2}, \qquad
+  u_1 v_2 + u_2 v_1 \le 2 G + 1,
+\]
+then $B_M(D(q_1^a q_2^a)) \le 2 G + 1$.
+\end{lemma}
+
+\begin{proof}
+Set $m = q_1^a q_2^a$ and take any $x = q_1^i q_2^j \in G_M(D(m))$ with
+$(i, j) \in [0, a]^2$. We cannot have both $u_1 \le i$ and $j + v_1 \le a$, or
+else $y = q_1^{i - u_1} q_2^{j + v_1} \in D(m)$ satisfies $x < y \le M x$;
+likewise we cannot have both $i + u_2 \le a$ and $v_2 \le j$, using
+$y' = q_1^{i + u_2} q_2^{j - v_2} \in D(m)$. If $i < u_1$, then
+$u_1 + u_2 - 1 \le a$ gives $i + u_2 \le a$, forcing $j < v_2$ and placing
+$(i, j)$ in $B_1 = [0, u_1 - 1] \times [0, v_2 - 1]$. If $i \ge u_1$, then
+$j \ge a + 1 - v_1 \ge v_2$, forcing $i \ge a + 1 - u_2$ and placing $(i, j)$ in
+$B_2 = [a + 1 - u_2, a] \times [a + 1 - v_1, a]$. Therefore
+$|G_M(D(m))| \le |B_1| + |B_2| = u_1 v_2 + u_2 v_1 \le 2 G + 1$. Since
+$\tau(m) = (a + 1)^2$ is odd, $|G_M(D(m))|$ is even by Lemma~\ref{lem:inv}, so
+$|G_M(D(m))| \le 2 G$ and $B_M(D(m)) \le 2 G + 1$.
+\end{proof}
+
+Notice that Lemma~\ref{lem:lower} below imposes no ordering between $p_1$ and
+$p_2$, so it applies to both $(q_1, q_2)$ and $(q_2, q_1)$.
+
+\begin{lemma}[Rational-weight lattice-gap lower bound]\label{lem:lower}
+Let $M \ge 1$, let $p_1 \ne p_2$ be primes, and let $a, r, s, V, K, c_0, G \in \N$
+satisfy $r \ge 1$, $s \ge 1$, $\gcd(r, s) = 1$, $c_0 \le V$, $r \mid (s c_0 + 1)$,
+and $p_1^s < p_2^r$. Assume that:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item for every $0 \le \ell < \min(r, V + 1)$, setting $d = V - \ell$, one has
+  $M p_2^d < p_1^{\lfloor (s d + r) / r \rfloor}$;
+\item either $r (s - 1) < s (V + 1)$ or $K < s (V + 1)$;
+\item writing $i_{\max} = \min(s - 1, \lfloor K / r \rfloor)$, either
+  \textup{(}$i_{\max} + 1 \le a$, $V \le a$, and $2 K + r < (r + s) a$\textup{)}
+  or \textup{(}$i_{\max} \le a$, $V + 1 \le a$, and
+  $2 K + s < (r + s) a$\textup{)};
+\item $G \le \sum_{0 \le i < s,\, r i \le K}
+  \bigl(\min(V, \lfloor (K - r i) / s \rfloor) + 1\bigr)$.
+\end{enumerate}
+Then $B_M(D(p_1^a p_2^a)) \ge 2 G + 1$.
+\end{lemma}
+
+\begin{proof}
+First, $M p_2^d < p_1^{\lfloor (s d + r) / r \rfloor}$ extends from~(i) to all
+$0 \le d \le V$ by strong induction on $V - d$: whenever $d + r \le V$,
+$\lfloor (s(d + r) + r) / r \rfloor = \lfloor (s d + r) / r \rfloor + s$, so
+\[
+  M p_2^d \cdot p_2^r = M p_2^{d + r}
+    < p_1^{\lfloor (s d + r) / r \rfloor} p_1^s
+    \le p_1^{\lfloor (s d + r) / r \rfloor} p_2^r.
+\]
+Writing $s c_0 + 1 = r u_0$, we have $\lfloor (s c_0 + r) / r \rfloor = u_0$, so
+raising $M p_2^{c_0} < p_1^{u_0}$ to the $r$-th power yields
+$M^r p_2^{r c_0} < p_1^{r u_0} = p_1 (p_1^s)^{c_0} \le p_1 p_2^{r c_0}$, whence
+$M^r < p_1$. This implies the weight-gap estimate: whenever $j_0 \le V + j_1$
+and $r i_0 + s j_0 < r i_1 + s j_1$, one has
+$M p_1^{i_0} p_2^{j_0} < p_1^{i_1} p_2^{j_1}$. Indeed, if $j_1 \le j_0$, then
+$d = j_0 - j_1 \le V$ satisfies $\lfloor (s d + r) / r \rfloor \le i_1 - i_0$,
+so multiplying $M p_2^d < p_1^{i_1 - i_0}$ by $p_1^{i_0} p_2^{j_1}$ suffices;
+if $j_0 < j_1$, then $\delta = j_1 - j_0 \ge 1$ satisfies
+$r i_0 + 1 \le r i_1 + s \delta$, so
+$(M p_1^{i_0} p_2^{j_0})^r < p_1^{r i_0 + 1} p_2^{r j_0}
+\le p_1^{r i_1} (p_1^s)^\delta p_2^{r j_0} \le (p_1^{i_1} p_2^{j_1})^r$.
+
+Let $L = \{(i, j) \in [0, s - 1] \times [0, V] : r i + s j \le K\}$, so
+$|L| \ge G$ by~(iv), and set $f(i, j) = p_1^i p_2^j$ (injective on $\N^2$) and
+$m = p_1^a p_2^a$. By~(iii), every $(i_0, j_0) \in L$ lies in $[0, a]^2$ and
+satisfies $f(i_0, j_0) < m$. For any $(i_1, j_1) \in \N^2$ with
+$f(i_0, j_0) < p_1^{i_1} p_2^{j_1}$, we must have
+$r i_0 + s j_0 < r i_1 + s j_1$: otherwise write $i_1 = s q + i_1'$ with
+$0 \le i_1' < s$ and set $j_1' = j_1 + r q$, giving
+$r i_1' + s j_1' = r i_1 + s j_1 \le r i_0 + s j_0$,
+$p_1^{i_0} p_2^{j_0} < p_1^{i_1'} p_2^{j_1'}$, and $j_1' \le V + j_0$ by~(ii);
+equality $r i_1' + s j_1' = r i_0 + s j_0$ forces $s \mid |i_0 - i_1'|$ by
+$\gcd(r, s) = 1$ and hence $(i_1', j_1') = (i_0, j_0)$, while strict inequality
+gives $p_1^{i_1'} p_2^{j_1'} \le M p_1^{i_1'} p_2^{j_1'} < p_1^{i_0} p_2^{j_0}$,
+both impossible. Since $j_0 \le V \le V + j_1$, the weight-gap estimate yields
+$A = f(L) \subseteq G_M(D(m))$.
+
+Set $B = \iota_m(A) \subseteq G_M(D(m))$, so $|B| = |A| = |L|$ by
+Lemma~\ref{lem:inv}. If $f(i_2, j_2) = \iota_m(f(i_0, j_0))$ with
+$(i_0, j_0), (i_2, j_2) \in L$, choose $(i', j') = (i_0 + 1, j_0)$ in the first
+branch of~(iii) and $(i_0, j_0 + 1)$ in the second; then $(i', j') \in [0, a]^2$,
+$f(i_0, j_0) < f(i', j')$, and $r i_2 + s j_2 < r(a - i') + s(a - j')$.
+Minimality of $f(i_0, j_0)^+ = p_1^{a - i_2} p_2^{a - j_2}$ gives
+$p_1^{a - i'} p_2^{a - j'} \le p_1^{i_2} p_2^{j_2}$, contradicting the
+weight-gap estimate since $j_2 \le V \le V + (a - j')$. Hence $A \cap B = \emptyset$,
+$|G_M(D(m))| \ge 2 |L| \ge 2 G$, and $B_M(D(m)) \ge 2 G + 1$.
+\end{proof}
+
+Both lemmas are monotone in $q_2$ across any interval $[\ell, h]$ avoiding
+$q_1$, so finitely many integer inequalities at the endpoints certify all primes
+$q_2 \in [\ell, h]$ and all even $a \ge a_0$ at once.
+
+\subsection{Exact resonant block formulas}\label{subsec:resonant}
+
+\begin{corollary}[Exact resonant block counts on square lattices]\label{cor:resonant}
+Let $M \ge 1$, let $q_1 < q_2$ be primes, and let $a \in \N$ with $a + 1$ odd.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item \emph{Above-resonance regime.} If $s \ge 1$, $t \ge 0$, $a \ge s (t + 2)$,
+  $q_1^s < q_2 \le M q_1^s$, $M q_2^t < q_1^{s t + 1}$, and
+  $q_1^{s (t + 1) + 1} \le M q_2^{t + 1}$, then
+  $B_M(D(q_1^a q_2^a)) = 2 s (t + 1) + 1$.
+\item \emph{Below-resonance regime.} If $s \ge 2$, $t \ge 0$,
+  $a \ge s (t + 2) - 2$, $q_1^{s-1} \le q_2 < q_1^s \le M q_2$,
+  $M q_1^{s t} < q_1 q_2^t$, and $q_1 q_2^{t + 1} \le M q_1^{s (t + 1)}$, then
+  $B_M(D(q_1^a q_2^a)) = 2 \bigl(s (t + 1) - 1\bigr) + 1$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+In~(i), multiplying $M q_2^t < q_1^{s t + 1}$ by $q_2 \le M q_1^s$ yields
+$q_2^{t + 1} < q_1^{s (t + 1) + 1}$. Lemma~\ref{lem:upper} with
+$(u_1, v_1, u_2, v_2) = (s, 1, s(t + 1) + 1, t + 1)$ gives
+$u_1 v_2 + u_2 v_1 = 2 s(t + 1) + 1$ for $a \ge s(t + 2)$, and
+Lemma~\ref{lem:lower} applied to $(q_1, q_2)$ with $(r, s, V, c_0, K, G)
+= (1, s, t, 0, s(t + 1) - 1, s(t + 1))$ supplies the matching lower bound, since
+$2 K + s = s(2 t + 3) - 2 < (1 + s) s(t + 2) \le (1 + s) a$.
+
+In~(ii), multiplying $M q_1^{s t} < q_1 q_2^t$ by $q_1^s \le M q_2$ and
+cancelling $M q_1$ yields $q_1^{s(t + 1) - 1} < q_2^{t + 1}$, and cancelling
+$q_1$ yields $q_2^{t + 1} \le M q_1^{s(t + 1) - 1}$. Lemma~\ref{lem:upper} with
+$(u_1, v_1, u_2, v_2) = (s(t + 1) - 1, t + 1, s, 1)$ gives the upper bound
+$2 s(t + 1) - 1$ for $a \ge s(t + 2) - 2$. For the lower bound when $t \ge 1$,
+apply Lemma~\ref{lem:lower} to $(p_1, p_2) = (q_2, q_1)$ with
+$(r', s', V, K, c_0, G) = (s, 1, s(t + 1) - 2, s(t + 1) - 2, s - 1,
+s(t + 1) - 1)$: at $d = s t - 1$, $M q_1^{s t - 1} < q_2^t$ follows from
+$M q_1^{s t} < q_1 q_2^t$; at $d = s t + b$ ($0 \le b \le s - 2$),
+$M q_1^{s t + b} < q_1^{b + 1} q_2^t \le q_1^{s - 1} q_2^t \le q_2^{t + 1}$; and
+$2 V + s = 2 s t + 3 s - 4 < (s + 1)(s t + 2 s - 2) \le (s + 1) a$. When $t = 0$,
+$M < q_1$ and $q_1^{s - 1} \le q_2$ place $A = \{1, q_1, \dots, q_1^{s - 2}\}$
+inside $G_M(D(q_1^a q_2^a))$ with $(q_1^j)^+ = q_1^{j + 1}$, so every element of
+$\iota_m(A)$ is divisible by $q_2^a$ and disjoint from $A$, giving
+$B_M(D(q_1^a q_2^a)) \ge 2 s - 1$.
+\end{proof}
+
+\subsection{Proofs of Theorem~\ref{thm:psq} and Corollary~\ref{cor:conj1}}\label{subsec:psqproof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:psq}]
+Let $p$ be an odd prime and set $a = p - 1$. By Section~\ref{subsec:psqform},
+every candidate has the form $v = 2^e (q_1 q_2)^a$ with $3 \le q_1 < q_2$ prime
+and $M = 2^{e+1}$.
+
+\smallskip
+\noindent\emph{Step~1: Six exact target evaluations.}
+Corollary~\ref{cor:resonant} evaluates each extremal configuration:
+\begin{itemize}[leftmargin=1.8em]
+\item Column~$27$, even winner $(q_1, q_2, M) = (11, 103, 4)$ ($q_1 q_2 = 1133$):
+  regime~(ii) with $(s, t) = (2, 6)$ requires $a \ge 14$ (holding for $p \ge 17$,
+  whereas $B_4(D(1133^{12})) = 37$ at $p = 13$), verified by
+  $11 \le 103 < 121 \le 412$,
+  $4 \cdot 11^{12} = 12{,}553{,}713{,}506{,}884
+   < 13{,}134{,}575{,}261{,}819 = 11 \cdot 103^6$, and
+  $11 \cdot 103^7 = 1{,}352{,}861{,}251{,}967{,}357
+   \le 1{,}518{,}999{,}334{,}332{,}964 = 4 \cdot 11^{14}$, giving
+  $B_4(D(1133^a)) = 27$.
+\item Column~$27$, odd winner $(q_1, q_2, M) = (13, 127, 2)$ ($q_1 q_2 = 1651$):
+  regime~(ii) with $(s, t) = (2, 6)$ requires $a \ge 14$ ($p \ge 17$), verified
+  by $13 \le 127 < 169 \le 254$,
+  the inequalities $2 \cdot 13^{12} = 46{,}596{,}170{,}244{,}962
+   < 54{,}546{,}347{,}890{,}957 = 13 \cdot 127^6$ and
+  $13 \cdot 127^7 = 6{,}927{,}386{,}182{,}151{,}539
+   \le 7{,}874{,}752{,}771{,}398{,}578 = 2 \cdot 13^{14}$, giving
+  $B_2(D(1651^a)) = 27$.
+\item Column~$33$, even winner $(q_1, q_2, M) = (7, 53, 4)$ ($q_1 q_2 = 371$):
+  regime~(i) with $(s, t) = (2, 7)$ requires $a \ge 18$ (sharp at $p \ge 19$,
+  since $B_4(D(371^{16})) = 49$), verified by $49 < 53 \le 196$,
+  $4 \cdot 53^7 = 4{,}698{,}844{,}559{,}348
+   < 4{,}747{,}561{,}509{,}943 = 7^{15}$, and
+  $7^{17} = 232{,}630{,}513{,}987{,}207
+   \le 249{,}038{,}761{,}645{,}444 = 4 \cdot 53^8$, giving
+  $B_4(D(371^a)) = 33$.
+\item Column~$33$, odd winner $(q_1, q_2, M) = (31, 37, 2)$ ($q_1 q_2 = 1147$):
+  regime~(i) with $(s, t) = (1, 15)$ requires $a \ge 17$ ($p \ge 19$), verified
+  by $31 < 37 \le 62$, $2 \cdot 37^{15} < 31^{16}$ (as
+  $(37 / 31)^{15} = 14.210\dots < 15.5$), and $31^{17} \le 2 \cdot 37^{16}$ (as
+  $(37 / 31)^{16} = 16.960\dots \ge 15.5$), giving $B_2(D(1147^a)) = 33$.
+\item Column~$55$, even winner $(q_1, q_2, M) = (7, 47, 4)$ ($q_1 q_2 = 329$):
+  regime~(ii) with $(s, t) = (2, 13)$ requires $a \ge 28$ (sharp at $p \ge 29$),
+  verified by $7 \le 47 < 49 \le 188$, $4 \cdot 7^{26} < 7 \cdot 47^{13}$ (as
+  $(49 / 47)^{13} = 1.719\dots < 1.75$), and $7 \cdot 47^{14} \le 4 \cdot 7^{28}$
+  (as $(49 / 47)^{14} = 1.792\dots \ge 1.75$), giving $B_4(D(329^a)) = 55$.
+\item Column~$55$, odd winner $(q_1, q_2, M) = (5, 139, 2)$ ($q_1 q_2 = 695$):
+  regime~(i) with $(s, t) = (3, 8)$ requires $a \ge 30$ (sharp at $p \ge 31$; at
+  $p = 29$, $B_2(D(695^{28})) = 93$ and
+  $\Todd(841, 55) = 1177^{28} = 11^{28} \cdot 107^{28}$), verified by
+  $125 < 139 \le 250$, $2 \cdot 139^8 < 5^{25}$ (as
+  $(139 / 125)^8 = 2.337\dots < 2.5$), and $5^{28} \le 2 \cdot 139^9$ (as
+  $(139 / 125)^9 = 2.599\dots \ge 2.5$), giving $B_2(D(695^a)) = 55$.
+\end{itemize}
+
+\smallskip
+\noindent\emph{Step~2: Exclusion of smaller odd competitors.}
+For $k = 27$ ($a \ge 16$), every prime pair $(q_1, q_2) \ne (13, 127)$ with
+$q_1 q_2 \le 1651$ (so $3 \le q_1 \le 37$) is covered by contiguous
+$q_2$-intervals on which either Lemma~\ref{lem:upper} ($G = 12$) gives
+$B_2(D(q_1^a q_2^a)) \le 25$ or Lemma~\ref{lem:lower} ($G = 14$, coprime weight
+$1 \le r \le 7$) gives $B_2(D(q_1^a q_2^a)) \ge 29$. Thus
+$\Todd(p^2, 27) = 1651^{p-1}$ for all $p \ge 17$, and
+$2 \cdot 1133^a < 1133^{a+1} < 1651^a$ (since $1133^{17} < 1651^{16}$) rules out
+all odd competitors.
+
+For $k = 33$ ($a \ge 18$), partitioning all prime pairs
+$(q_1, q_2) \ne (31, 37)$ with $q_1 q_2 \le 1147$ via Lemma~\ref{lem:upper}
+($G = 15$, $B_2 \le 31$) and Lemma~\ref{lem:lower} ($G = 17$, $B_2 \ge 35$)
+excludes every competitor, with one boundary split at $q_1 = 3$ and
+$q_2 \in \{281, 283, 293\}$: since $3^5 < q_2 \le 2 \cdot 3^5$,
+$2 q_2^2 < 3^{11}$, and $3^{16} \le 2 q_2^3$, Lemma~\ref{lem:upper} with
+$(5, 1, 16, 3)$ yields $B_2(D(3^a q_2^a)) \le 31$ for all $a \ge 20$, whereas at
+$a = 18$ the box constraint $i_1 \le 18$ cuts off $3^{19}$ and $3^{20}$, forcing
+every divisor $3^{i_1} q_2^{j_1}$ with $i_1 + 5 j_1 \ge 19$ to have $j_1 \ge 1$
+and placing all $17$ points of $([0, 4] \times [0, 2]) \cup \{(3, 3), (4, 3)\}$
+into $G_2(D(3^{18} q_2^{18}))$ disjointly from their complement images, so
+$B_2(D(3^{18} q_2^{18})) \ge 35$ (in fact $61$). Thus
+$\Todd(p^2, 33) = 1147^{p-1}$, and $2 \cdot 371^a < 1113^a < 1147^a$ excludes
+all odd candidates.
+
+For $k = 55$, when $a \ge 30$ ($p \ge 31$) Lemmas~\ref{lem:upper} ($G = 26$,
+$B_2 \le 53$) and~\ref{lem:lower} ($G = 28$, $B_2 \ge 57$) eliminate every pair
+$(q_1, q_2) \ne (5, 139)$ with $q_1 q_2 \le 695$, giving
+$\Todd(p^2, 55) = 695^{p-1} > 658^{p-1} > 2 \cdot 329^{p-1}$. At $p = 29$
+($a = 28$), any odd $(q_1 q_2)^{28} \le 2 \cdot 329^{28}$ satisfies
+$q_1 q_2 \le 337$ (as $338^{28} > 2 \cdot 329^{28}$), and the same two lemmas
+eliminate every pair with $q_1 q_2 \le 337$.
+
+\smallskip
+\noindent\emph{Step~3: Exclusion of smaller even competitors.}
+Any even $2^e (q_1 q_2)^a < 2 P_0^a$ with $e \ge 1$ has $q_1 q_2 \le P_0$. At
+$M = 4$ ($e = 1$), every pair with $q_1 = 3$ and $q_2 \le 377$ satisfies
+$q_2 \le 4 \cdot 3^{16}$, giving $B_4(D(3^a q_2^a)) = 1$ by
+Lemma~\ref{lem:merge}. Across all remaining pairs with $5 \le q_1 < q_2$ and
+$q_1 q_2 \le 1133$, Lemma~\ref{lem:upper} ($G = 12$) gives
+$B_4(D(q_1^a q_2^a)) \le 25$ for all even $a \ge 16$ except on the seven pairs
+\[
+  (5, 127),\quad (5, 131),\quad (7, 47),\quad (7, 53),\quad
+  (11, 103),\quad (17, 19),\quad (29, 31),
+\]
+on each of which Lemma~\ref{lem:lower} ($G = 14$) certifies $B_4 \ge 29$ apart
+from $(11, 103)$ (their stabilized $M = 4$ block counts for even $a \ge 48$ are
+$91, 31, 55, 33, 27, 29, 61$, respectively, with $B_4(D(17^a 19^a)) = 29$ and
+$B_4(D(7^a 47^a)) \ge 35$ for all even $a \ge 18$). For $e = 1$, this isolates
+$(11, 103)$ as the unique pair with $q_1 q_2 \le 1133$ and $B_4 = 27$
+($a \ge 16$), $(7, 53)$ as the unique pair with $q_1 q_2 \le 371$ and $B_4 = 33$
+($a \ge 18$), and $(7, 47)$ as the unique pair with $q_1 q_2 \le 329$ and
+$B_4 = 55$ ($a \ge 28$).
+
+For $e \ge 2$, monotonicity $B_{2^{e+1}} \le B_8 \le B_4$ leaves only those
+seven pairs: the four pairs $(5, 127), (5, 131), (7, 47), (7, 53)$ have
+$q_1 < 8$ and $q_2 < 8 q_1^{16}$, hence $B_8 = 1$ by Lemma~\ref{lem:merge}
+(ruling out all $e \ge 2$ in columns~$33$ and~$55$ as well as these four pairs
+in column~$27$); $(11, 103)$ gives $2^e \cdot 1133^a > 2 \cdot 1133^a$; $(17, 19)$
+satisfies $B_8 \le 15 < 27$ for $a \ge 16$ by Lemma~\ref{lem:upper} with
+$(1, 1, 8, 7)$; and $(29, 31)$ satisfies $B_8 \ge 33 > 27$ at $e = 2$ by
+Lemma~\ref{lem:lower} with $(r, s, V, K) = (1, 1, 15, 15)$ (as
+$8 \cdot 31^{15} < 29^{16}$) and $B_{2^{e+1}} \le B_{16} \le 19 < 27$ for
+$e \ge 3$ by Lemma~\ref{lem:upper} with $(1, 1, 10, 9)$. This proves~(i), (iii),
+and~(iv).
+
+\begin{table}[ht]
+\centering
+\caption{Odd prime-square realizations $(r_1 r_2)^{p-1}$ for odd
+$3 \le k \le 27$ ($p \ge 17$), compared with the least $e = 1$ base $q_1 q_2$,
+showing the parity crossover at $k = 27$.}\label{tab:threshold}
+\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$k$ & $(r_1, r_2)$ & $r_1 r_2$ & Regime, $(s, t)$ & $a_0$ & Least $e = 1$ base $q_1 q_2$ \\
+\midrule
+$3$  & $(3, 5)$    & $15$   & (i), $(1, 0)$  & $2$  & $35 = 5 \cdot 7$ \\
+$5$  & $(3, 17)$   & $51$   & (ii), $(3, 0)$ & $4$  & $77 = 7 \cdot 11$ \\
+$7$  & $(3, 7)$    & $21$   & (ii), $(2, 1)$ & $4$  & $187 = 11 \cdot 17$ \\
+$9$  & $(3, 13)$   & $39$   & (i), $(2, 1)$  & $6$  & $145 = 5 \cdot 29$ \\
+$11$ & $(3, 19)$   & $57$   & (ii), $(3, 1)$ & $7$  & $115 = 5 \cdot 23$ \\
+$13$ & $(3, 11)$   & $33$   & (i), $(2, 2)$  & $8$  & $427 = 7 \cdot 61$ \\
+$15$ & $(5, 19)$   & $95$   & (ii), $(2, 3)$ & $8$  & $143 = 11 \cdot 13$ \\
+$17$ & $(3, 23)$   & $69$   & (ii), $(3, 2)$ & $10$ & $413 = 7 \cdot 59$ \\
+$19$ & $(3, 31)$   & $93$   & (i), $(3, 2)$  & $12$ & $301 = 7 \cdot 43$ \\
+$21$ & $(5, 31)$   & $155$  & (i), $(2, 4)$  & $12$ & $1639 = 11 \cdot 149$ \\
+$23$ & $(11, 13)$  & $143$  & (i), $(1, 10)$ & $12$ & $1111 = 11 \cdot 101$ \\
+$25$ & $(3, 97)$   & $291$  & (i), $(4, 2)$  & $16$ & $1147 = 31 \cdot 37$ \\
+$27$ & $(13, 127)$ & $1651$ & (ii), $(2, 6)$ & $14$ & $1133 = 11 \cdot 103$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\smallskip
+\noindent\emph{Step~4: Sharpness of column~$27$.}
+Let $p \ge 17$ be prime ($a \ge 16$) and $3 \le k \le 26$ with $T(p^2, k) > 0$.
+By Lemma~\ref{lem:inv}, $k$ is odd. For $k = 3$, Theorem~\ref{thm:cols}(iii)
+gives $T(p^2, 3) = 15^{p-1}$ (odd). For each odd $k \in \{5, 7, \dots, 25\}$,
+Corollary~\ref{cor:resonant} verifies the odd witness $(r_1 r_2)^a$ with
+$r_1 r_2 \le 291$ in Table~\ref{tab:threshold}. Any even competitor
+$2^e (q_1 q_2)^a \le (r_1 r_2)^a$ ($e \ge 1$) satisfies $q_1 q_2 < r_1 r_2$ and
+$k \le B_4(D(q_1^a q_2^a))$. Applying Lemma~\ref{lem:merge} (for $q_1 = 3$,
+where $B_4 = 1$) and Lemma~\ref{lem:upper} across $q_1 \in \{5, 7, 11, 13\}$
+proves that for all $3 \le q_1 < q_2$ with $q_1 q_2 < 291$ and all even
+$a \ge 16$: $B_4 \le 3$ when $q_1 q_2 < 77$; $B_4 \le 5$ when $q_1 q_2 < 95$;
+and $B_4 \le 15$ for all $q_1 q_2 < 291$. Comparing against
+Table~\ref{tab:threshold} yields $B_4 < k$ in all three ranges
+$k \in \{5, \dots, 13\}$ ($r_1 r_2 \le 57$), $k \in \{15, 17, 19\}$
+($r_1 r_2 \le 95$), and $k \in \{21, 23, 25\}$ ($r_1 r_2 \le 291$), so
+$T(p^2, k)$ is odd.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:conj1}]
+Set $p = 17$ in Theorem~\ref{thm:psq}(i): we have $3 \le 27 \le 289 = 17^2$, and
+$T(289, 27) = 2 \cdot 1133^{16} > 0$ is even.
+\end{proof}
+
+\section{Proof of Conjecture~(2) and Complete Theory of Rows \texorpdfstring{$2p$}{2p}}\label{sec:2p}
+
+\subsection{Exact alternating block formula for \texorpdfstring{$q_1 q_2^a$}{q1 q2\textasciicircum a}}\label{subsec:alt}
+
+For $p$ prime, any odd $m \ge 1$ with $\tau(m) = 2 p$ is either $q^{2p - 1}$
+(with $B_M(D(q^{2p - 1})) \in \{1, 2p\}$) or $q_1 q_2^{p-1}$ for distinct odd
+primes $q_1, q_2 \ge 3$. Interleaving the progressions $\{q_2^i\}_{i=0}^a$ and
+$\{q_1 q_2^i\}_{i=0}^a$ gives a complete formula for $B_M(D(q_1 q_2^a))$.
+
+\begin{lemma}[Exact $M$-dense block formula for $q_1 q_2^a$]\label{lem:alt}
+Let $M \ge 2$, let $q_1 \ne q_2$ be primes, and let $a \ge 1$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item If $q_2 \le M$, then $B_M(D(q_1 q_2^a)) = 1$ when $q_1 \le M q_2^a$, and
+  $B_M(D(q_1 q_2^a)) = 2$ when $q_1 > M q_2^a$.
+\item If $q_2 > M$ and $q_1 < q_2$, set $\alpha = \mathbf{1}_{M < q_1}$ and
+  $\beta = \mathbf{1}_{M q_1 < q_2}$. Then
+  $B_M(D(q_1 q_2^a)) = 1 + a (\alpha + \beta) + \alpha \in
+  \{1,\, a + 1,\, a + 2,\, 2 a + 2\}$.
+\item If $q_2 > M$ and $q_2 < q_1$, then: for $q_2^a < q_1$,
+  $B_M(D(q_1 q_2^a))$ equals $2 a + 1$ when $q_1 \le M q_2^a$ and $2 a + 2$ when
+  $M q_2^a < q_1$; for $q_1 < q_2^a$, let $j \in \{1, \dots, a - 1\}$ be the
+  unique exponent with $q_2^j < q_1 < q_2^{j+1}$, and set
+  $\alpha = \mathbf{1}_{M q_2^j < q_1}$ and
+  $\beta = \mathbf{1}_{M q_1 < q_2^{j+1}}$; then
+  \[
+    B_M(D(q_1 q_2^a)) = 1 + 2 j + (a - j + 1) \alpha + (a - j) \beta =
+    \begin{cases}
+      2 j + 1,   & \text{if } q_1 \le M q_2^j \text{ and } q_2^{j+1} \le M q_1, \\
+      a + j + 1, & \text{if } q_1 \le M q_2^j \text{ and } M q_1 < q_2^{j+1}, \\
+      a + j + 2, & \text{if } M q_2^j < q_1 \text{ and } q_2^{j+1} \le M q_1, \\
+      2 a + 2,   & \text{if } M q_2^j < q_1 \text{ and } M q_1 < q_2^{j+1}.
+    \end{cases}
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+In~(i), $B_M(D(q_2^a)) = 1$; if $q_1 \le M q_2^a$, Lemma~\ref{lem:merge}(ii)
+gives $B_M = 1$, while if $q_1 > M q_2^a$, then $q_2^a < q_1$ is the sole
+$M$-gap between the two $M$-dense chains $D(q_2^a)$ and $q_1 D(q_2^a)$, giving
+$B_M = 2$. In~(ii), the sorted divisors alternate as
+$1 < q_1 < q_2 < q_1 q_2 < \dots < q_2^a < q_1 q_2^a$, with $a + 1$ steps
+$q_2^i \to q_1 q_2^i$ of ratio $q_1$ and $a$ steps $q_1 q_2^i \to q_2^{i+1}$ of
+ratio $q_2 / q_1$, giving $|G_M| = (a + 1)\alpha + a \beta$. In~(iii), when
+$q_2^a < q_1$, all $2 a$ steps within $D(q_2^a)$ and $q_1 D(q_2^a)$ have ratio
+$q_2 > M$, and the bridge $q_2^a \to q_1$ is an $M$-gap if and only if
+$M q_2^a < q_1$. When $q_2^j < q_1 < q_2^{j+1}$ ($1 \le j \le a - 1$), we have
+$q_2^{j+t} < q_1 q_2^t < q_2^{j+t+1}$ for $0 \le t \le a - j - 1$ and
+$q_2^a < q_1 q_2^{a - j}$, decomposing the adjacent steps into $j$ prefix steps
+of ratio $q_2 > M$, $a - j + 1$ steps $q_2^{j+t} \to q_1 q_2^t$ of ratio
+$q_1 / q_2^j$, $a - j$ steps $q_1 q_2^t \to q_2^{j+t+1}$ of ratio
+$q_2^{j+1} / q_1$, and $j$ suffix steps of ratio $q_2 > M$; summing gives
+$|G_M| = 2 j + (a - j + 1)\alpha + (a - j)\beta$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:2p}\textup{(i)}]
+Let $p$ be prime and $k$ even with $4 \le k < p$, and set $a = p - 1$. For any
+$v = 2^e m$ with $\tauodd(v) = 2 p$ and $M = 2^{e+1} \ge 2$, Lemma~\ref{lem:merge}(i)
+and Lemma~\ref{lem:alt} confine $B(v) = B_M(D(m))$ to
+\[
+  \{1, 2\} \cup \{2 j + 1 : 1 \le j \le p - 1\} \cup \{r : p \le r \le 2 p\}.
+\]
+Every element of this set in $(2, p)$ is odd, so $B(v) \ne k$ and
+$T(2p, k) = 0$. Taking $(p, k) = (5, 4)$ gives $T(10, 4) = 0$.
+\end{proof}
+
+\subsection{Chebyshev prime existence in \texorpdfstring{$(\frac{1}{2} 3^{j+1}, 2 \cdot 3^j)$}{(3\textasciicircum(j+1)/2, 2*3\textasciicircum j)}}\label{subsec:cheb}
+
+Realizing odd $3 \le k = 2 j + 1 < p$ via $q_1 \cdot 3^{p-1}$ in the
+$\alpha = \beta = 0$ branch of Lemma~\ref{lem:alt}(iii) at $M = 2, q_2 = 3$
+requires a prime in the ratio-$4/3$ interval $(\frac{1}{2} 3^{j+1}, 2 \cdot 3^j)$
+for every $j \ge 1$. We prove this elementarily using Chebyshev's degree-$30$
+multinomial quotient
+\[
+  B_{30}(m) = \frac{(30 m)!\, m!}{(15 m)!\, (10 m)!\, (6 m)!}, \qquad
+  c_{30} = \frac{30^{30}}{15^{15} 10^{10} 6^6}
+         = 2^{14} 3^9 5^5 = 1{,}007{,}769{,}600{,}000,
+\]
+with lower density $(\log c_{30}) / 30 = 0.921292\dots$ and upper density
+$(\log c_{30}) / 24 = 1.151615\dots$; the ratio $5 / 4 < 4 / 3$ leaves the
+positive margin $2 / 30 - (3 / 2) / 24 = 1 / 240$.
+
+\begin{lemma}[Short-interval primes for ratio $4/3$ along powers of $3$]\label{lem:cheb}
+For every integer $j \ge 1$, there exists a prime $q$ with $3^{j+1} < 2 q$ and
+$q < 2 \cdot 3^j$.
+\end{lemma}
+
+\begin{proof}
+Set $f(x) = \lfloor 30 x \rfloor + \lfloor x \rfloor - \lfloor 15 x \rfloor
+- \lfloor 10 x \rfloor - \lfloor 6 x \rfloor$. Writing $a = 30 u d + k d + r$
+with $0 \le k < 30$ and $0 \le r < d$, direct inspection of
+$k \in \{0, \dots, 29\}$ yields $f(a / d) \in \{0, 1\}$. By Legendre's formula
+$v_p(N!) = \sum_{i \ge 1} \lfloor N / p^i \rfloor$, $B_{30}(m)$ is a positive
+integer; writing $L(N) = \rmlcm(1, \dots, N)$ so $v_p(L(N)) = \lfloor \log_p N \rfloor$
+and $\psi(N) = \log L(N)$, we obtain $B_{30}(m) \mid L(30 m)$ and (since
+$f(x) = 1$ for $1 / 30 \le x < 1 / 5$, covering every
+$\lfloor \log_p(6 m) \rfloor < i \le \lfloor \log_p(30 m) \rfloor$)
+$L(30 m) \mid B_{30}(m) L(6 m)$.
+
+Cancelling common factors in $B_{30}(m + 1) / B_{30}(m)$ leaves
+$c_{30} P_8(m) / Q_8(m)$, where
+$P_8(m) = \prod_{r \in \{1, 7, 11, 13, 17, 19, 23, 29\}} (30 m + r)$ and
+$Q_8(m) = 30^8 (m + 1)^8$. Since $30 m + r < 30(m + 1)$, induction gives
+$B_{30}(m) \le c_{30}^m$ for all $m \ge 0$; pairing opposite totatives via
+$(30 m + r)(30 m + 30 - r) > 900 m(m + 1)$ gives
+$(30 m + 30) P_8(m) \ge 30 m Q_8(m)$ and hence
+$c_{30}^m \le 30 m B_{30}(m)$ for all $m \ge 1$. Taking logarithms yields
+\[
+  \psi(30 m) \ge m \log c_{30} - \log(30 m) \quad (m \ge 1), \qquad
+  \psi(n) \le \frac{\log c_{30}}{24}\, n + 2 (\log c_{30}) \sqrt{n}
+  \quad (n \ge 0),
+\]
+where the upper bound follows by strong induction on $n$ with
+$m = \lfloor (n + 29) / 30 \rfloor$ using $\psi(n) \le m \log c_{30} + \psi(6 m)$:
+for $1 \le n \le 30$ ($m = 1$), $\psi(6) = \log 60 < \log 64 \le \frac{1}{4} \log c_{30}$
+gives $\psi(n) \le \frac{5}{4} \log c_{30} \le 2 (\log c_{30}) \sqrt{n}$, while
+for $n \ge 31$ ($m \ge 2$), $30 m \le n + 29$, $\sqrt{6 m} \le \frac{3}{4} \sqrt{n}$,
+and $\sqrt{n} \ge 5$ yield $\frac{29}{24} + 2 \sqrt{6 m} \le 2 \sqrt{n}$.
+
+For $1 \le j \le 12$, the explicit primes
+$5$, $17$, $41$, $127$, $367$, $1097$, $3299$, $9851$, $29527$, $88589$,
+$265729$, and $797171$ satisfy
+$3^{j+1} < 2 q$ and $q < 2 \cdot 3^j$. For $j \ge 13$, put
+$T_3 = 3^j \ge 3^{13} = 1{,}594{,}323$,
+$X = \lfloor (3^{j+1} + 1) / 2 \rfloor \le \frac{3}{2} T_3 + 1$,
+$Y = 2 T_3 - 1$, and $m = \lfloor Y / 30 \rfloor$, so
+$2 T_3 - 30 \le 30 m \le 2 T_3$. Elementary bounds give $27 < \log c_{30} < 28$,
+$\sqrt{X} \le T_3 / 1000$, and for $u = 30 m \ge 3{,}188{,}616 > 1785^2$,
+$\log \sqrt{u} \le \log 1785 + \sqrt{u} / 1785 - 1 < \sqrt{u} / 220$, so
+$\sqrt{u} \log u \le u / 110$. Combining $\psi(u) - \vartheta(u) \le 2 \sqrt{u} \log u$
+with the two-sided $\psi$-bounds gives
+\[
+  \vartheta(Y) - \vartheta(X)
+  \ge \psi(30 m) - \frac{3}{110} (30 m) - \psi(X)
+  \ge \left(\frac{13}{6000} \log c_{30} - \frac{3}{55}\right) T_3
+      - \frac{25}{24} \log c_{30}.
+\]
+Since $\frac{13}{6000} \cdot 27 = 0.0585 > \frac{3}{55}$ and
+$(0.0585 - \frac{3}{55}) \cdot 3^{13} > 6300 > \frac{25}{24} \cdot 28$, we have
+$\vartheta(Y) > \vartheta(X)$, producing a prime $q \in (X, Y]$, so
+$3^{j+1} < 2 q$ and $q < 2 \cdot 3^j$.
+\end{proof}
+
+\subsection{Support and universal oddness of rows \texorpdfstring{$2p$}{2p}}\label{subsec:2pproof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:2p}\textup{(ii)--(iii)}]
+Let $p$ be prime and $1 \le k \le 2p$. For $k \in \{1, 2\}$, $T(2p, k) > 0$ by
+Theorem~\ref{thm:cols}(ii) (proved independently in Section~\ref{sec:cols}). For
+each $1 \le j \le p - 2$, Lemma~\ref{lem:cheb} yields an odd prime $q_1$ with
+$3^{j+1} < 2 q_1$ and $q_1 < 2 \cdot 3^j$, and Lemma~\ref{lem:alt}(iii) gives
+$B(q_1 \cdot 3^{p-1}) = 2 j + 1$ with $q_1 \cdot 3^{p-1} < 2 \cdot 3^{p - 1 + j}$,
+covering every odd $3 \le k < p$ as well as $k = p$ when $p$ is odd (at
+$j = (p - 1) / 2$). For $1 \le r \le p - 2$, Bertrand's postulate gives a prime
+$q_1 \in (5^r, 2 \cdot 5^r)$, so $2 q_1 < 5^{r+1}$ and Lemma~\ref{lem:alt}(iii)
+yields $B(q_1 \cdot 5^{p-1}) = p + r$ with
+$q_1 \cdot 5^{p-1} < 2 \cdot 5^{p - 1 + r}$ (for $r = 1$, $B(3 \cdot 5^{p-1}) = p + 1$
+also gives $T(2p, p + 1) \le 3 \cdot 5^{p-1}$). For $k = 2p - 1$, a Bertrand
+prime $q_1 \in (3^{p-1}, 2 \cdot 3^{p-1})$ yields $B(q_1 \cdot 3^{p-1}) = 2p - 1$
+with $q_1 \cdot 3^{p-1} < 2 \cdot 3^{2p - 2}$; and for $k = 2p$,
+$B(3^{2p - 1}) = 2p$. Together with~(i), this proves~(ii).
+
+For~(iii), assume for contradiction that $3 \le k \le 2p$ and
+$T(2p, k) = 2^e m > 0$ with $e \ge 1$ ($M = 2^{e+1} \ge 4$) and $m$ odd. If
+$m = q^{2p - 1}$, then $k = 2p$ and $q > M \ge 4$, so
+$2^e q^{2p - 1} \ge 2 \cdot 5^{2p - 1} > 3^{2p - 1} \ge T(2p, 2p)$. Otherwise
+$m = q_1 q_2^{p-1}$ with $q_1 \ne q_2$ odd primes and $q_2 > M \ge 4$ (so
+$q_2 \ge 5$), and every branch of Lemma~\ref{lem:alt} exceeds the odd upper
+bound above:
+\begin{itemize}[leftmargin=1.8em]
+\item if $k = 2 j + 1$ ($1 \le j \le p - 1$, $q_1 > q_2^j$), then
+  $2^e q_1 q_2^{p-1} > 2 \cdot 5^{p - 1 + j} > 2 \cdot 3^{p - 1 + j} > T(2p, k)$;
+\item if $q_1 < q_2$, then either $k = p$ (so $q_2 > M q_1 \ge 12$, $q_2 \ge 13$,
+  $p = 2 t + 1 \ge 3$, and $2^e q_1 q_2^{2 t} \ge 6 \cdot 13^{2 t}
+  > 2 \cdot 3^{3 t} > T(2p, p)$), or $k = p + 1$ (so $q_1 \ge 5, q_2 \ge 7$ and
+  $2^e q_1 q_2^{p-1} \ge 10 \cdot 7^{p-1} > 3 \cdot 5^{p-1} \ge T(2p, p + 1)$),
+  or $k = 2p$ (so $q_1 \ge 5, q_2 \ge 23$ and
+  $2^e q_1 q_2^{p-1} > 3^{2p - 1} \ge T(2p, 2p)$);
+\item if $k = p + j$ ($1 \le j \le p - 2$, $q_2^j < q_1 \le M q_2^j$,
+  $M q_1 < q_2^{j+1}$), then
+  $2^e q_1 q_2^{p-1} > 2 \cdot 5^{p - 1 + j} > T(2p, p + j)$;
+\item if $k = p + j + 1$ ($1 \le j \le p - 2$, $M q_2^j < q_1$,
+  $q_2^{j+1} \le M q_1$), then
+  $2^e q_1 q_2^{p-1} > 8 \cdot 5^{p - 1 + j} > 2 \cdot 5^{p + j}$, exceeding
+  both $T(2p, p + j + 1)$ for $j < p - 2$ and
+  $2 \cdot 3^{2p - 2} > T(2p, 2p - 1)$ for $j = p - 2$;
+\item if $k = 2p$ with $q_1 > q_2$, then either $q_2 > M^2 \ge 16$ (so
+  $q_2 \ge 17$ and $2^e q_1 q_2^{p-1} > 17^{p-1} > 3^{2p - 1}$) or
+  $q_1 > M q_2^{p-1}$ (so $2^e q_1 q_2^{p-1} > 8 \cdot 25^{p-1} > 3^{2p - 1}$).
+\end{itemize}
+Every case is contradictory, so $T(2p, k)$ is odd.
+\end{proof}
+
+\section{Complete Theory of Columns \texorpdfstring{$1$}{1}, \texorpdfstring{$2$}{2}, and \texorpdfstring{$3$}{3}}\label{sec:cols}
+
+\subsection{Odd primorial powers and columns \texorpdfstring{$1$}{1} and \texorpdfstring{$2$}{2}}\label{subsec:col12}
+
+Let $3 = P_0 < P_1 < P_2 < \dots$ be the odd primes in increasing order, so
+$P_{i+1} < 2 P_i$ for all $i \ge 0$ by Bertrand's postulate. Call
+$m = \prod_{i=0}^{r-1} P_i^{a_i}$ with $r \ge 0$ and
+$a_0 \ge a_1 \ge \dots \ge a_{r-1} \ge 1$ an \emph{odd primorial power}; it is
+odd with $\tau(m) = \prod_{i=0}^{r-1} (a_i + 1)$.
+
+\begin{lemma}[Odd primorial-power structure of $\muodd(n)$]\label{lem:primorial}
+For every $n \ge 1$, the integer $\muodd(n)$ is an odd primorial power with
+$\tau(\muodd(n)) = n$ \textup{(}$r = 0$ for $n = 1$; $r \ge 1$ and
+$3 \mid \muodd(n)$ for $n \ge 2$\textup{)}, and $B_4(D(\muodd(n))) = 1$.
+\end{lemma}
+
+\begin{proof}
+Since $3^{n-1}$ is odd with $n$ divisors, $m = \muodd(n)$ satisfies $\tau(m) = n$.
+If some $P_i \nmid m$ while an odd prime $q > P_i$ divides $m$, replacing
+$q^{v_q(m)}$ by $P_i^{v_q(m)}$ strictly decreases $m$ while preserving oddness
+and $\tau(m)$; likewise if $a_i < a_{i+1}$, swapping the exponents of $P_i$ and
+$P_{i+1}$ strictly decreases $m$. Thus $m = \prod_{i=0}^{r-1} P_i^{a_i}$ with
+$a_0 \ge \dots \ge a_{r-1} \ge 1$. Induction on $s \ge 1$ gives
+$B_4(D(\prod_{i=0}^{s-1} P_i^{a_i})) = 1$: the base $s = 1$ uses $P_0 = 3 \le 4$
+in Lemma~\ref{lem:merge}(i), and the step $s \to s + 1$ uses
+$P_s < 2 P_{s-1} < 4 \prod_{i=0}^{s-1} P_i^{a_i}$ in Lemma~\ref{lem:merge}(ii).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cols}\textup{(i)--(ii)}]
+Vanishing for $k > n$ and for odd $n$ with even $k$ follows from
+Lemmas~\ref{lem:dyadic} and~\ref{lem:inv}. For $p$ prime, any odd $m$ with
+$\tau(m) = p$ has the form $q^{p-1}$ ($q \ge 3$ prime), so
+$B(2^e q^{p-1}) = 1$ if $q \le 2^{e+1}$ (minimized at $e = 1, q = 3$, giving
+$T(p, 1) = 2 \cdot 3^{p-1}$) and $B(2^e q^{p-1}) = p$ if $q > 2^{e+1}$
+(minimized at $e = 0, q = 3$, giving $T(p, p) = 3^{p-1}$), while $T(p, k) = 0$
+for $1 < k < p$.
+
+In column~$1$, $T(1, 1) = 1$. For $n \ge 2$, every odd $m$ with $\tau(m) = n$
+has $m \ge 3$ and second divisor $d_2 \ge 3 > 2$, so $1 \in G_2(D(m))$ and
+$B(m) \ge 2$; meanwhile Lemma~\ref{lem:primorial} gives
+$B(2 \muodd(n)) = B_4(D(\muodd(n))) = 1$, and every even $2^e m$ ($e \ge 1$) with
+$\tau(m) = n$ satisfies $2^e m \ge 2 \muodd(n)$, so $T(n, 1) = 2 \muodd(n)$ is
+even.
+
+In column~$2$, $T(2, 2) = 3$ directly. For even $n = 2 t \ge 4$, every odd $m$
+with $\tau(m) = n$ is composite, so its least prime factor $d_2 \ge 3$ satisfies
+$m / d_2 > 1$, placing the distinct elements $1$ and $m / d_2$ in $G_2(D(m))$
+and giving $B(m) \ge 3$. Conversely, choosing an odd prime
+$q > 4 \cdot 3^{t - 1}$ yields $\tauodd(2 \cdot 3^{t - 1} q) = 2 t = n$ and
+$B(2 \cdot 3^{t - 1} q) = B_4(D(q \cdot 3^{t - 1})) = 2$ by
+Lemma~\ref{lem:alt}(i), so $T(n, 2) > 0$ is even.
+\end{proof}
+
+\subsection{Multiplicative stability in column \texorpdfstring{$3$}{3} and the exception \texorpdfstring{$105$}{105}}\label{subsec:col3}
+
+For any odd $m \ge 9$ with $3 \mid m$, the distinct elements $1$ and $m / 3$ lie
+in $G_2(D(m))$, so $B(m) = 3$ holds if and only if for every $d \in D(m)$ with
+$3 \le d < m / 3$ there exists $d' \in D(m)$ with $d < d' \le 2 d$, i.e., the
+interior divisor set $D^\circ(m) = D(m) \setminus \{1, m\}$ forms a single
+$2$-dense block.
+
+\begin{lemma}[Interior $2$-dense merging for column $3$]\label{lem:col3merge}
+Let $m \ge 9$ be odd with $3 \mid m$ and $B(m) = 3$, and let $q$ be a prime with
+$q \nmid m$ and $5 \le q \le 2 m / 9$. Then $B(m q^c) = 3$ for every $c \ge 1$.
+\end{lemma}
+
+\begin{proof}
+Take any $x = d q^j \in D(m q^c)$ ($d \in D(m)$, $0 \le j \le c$) with
+$3 \le x < m q^c / 3$. If $3 \le d < m / 3$, choose $d' \in D(m)$ with
+$d < d' \le 2 d$ and set $y = d' q^j$. If $d = 1$, then $j \ge 1$; since
+$3 < 5 \le q \le 2 m / 9 < m / 3$, the largest $u \in D^\circ(m)$ with $u < q$
+has $u < m / 3$, so its successor $u' \in D^\circ(m)$ satisfies
+$u < q < u' \le 2 u < 2 q$ and $y = u' q^{j - 1}$ gives $x < y < 2 x$. If
+$d = m / 3$ (so $j < c$), then $(m / 3) q > m / 3$ and the least
+$u \in D^\circ(m)$ with $u q > m / 3$ satisfies either $u = 3$ (whence
+$m / 3 < 3 q \le 2 m / 3$) or has predecessor $u_- \in D^\circ(m)$ with
+$u_- q \le m / 3 < u q \le 2 u_- q \le 2 m / 3$; in either case $y = u q^{j + 1}$
+satisfies $x < y \le 2 x$. Finally, if $d = m$ (again $j < c$), since
+$3 q \le 2 m / 3 < m < (m / 3) q$, the least $u \in D^\circ(m)$ with $u q > m$
+has $u > 3$ and predecessor $u_- \in D^\circ(m)$ giving
+$u_- q \le m < u q \le 2 u_- q \le 2 m$, so $y = u q^{j + 1}$ gives
+$x < y \le 2 x$. Thus $B(m q^c) = 3$.
+\end{proof}
+
+\begin{lemma}[Primorial-power classification in column $3$]\label{lem:col3prim}
+The following hold:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item For integers $1 \le b \le a$, one has $B(3^a 5^b) = 3$.
+\item For every odd primorial power $m = \prod_{i=0}^{r-1} P_i^{a_i}$ with
+  $r \ge 2$ and $a_0 \ge \dots \ge a_{r-1} \ge 1$, one has $B(m) = 3$ if and
+  only if $m \ne 105 = 3 \cdot 5 \cdot 7$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(i), take $x = 3^i 5^j$ ($0 \le i \le a$, $0 \le j \le b$) with
+$3 \le x < 3^{a - 1} 5^b$: if $i \ge 1$ and $j < b$, $y = 3^{i - 1} 5^{j + 1}$
+has $y / x = 5 / 3 \in (1, 2]$; if $i = 0$ (so $j \ge 1$), then $a \ge 2$ (as
+$a = b = 1$ forces $x = 5 = 3^{a - 1} 5^b$) and $y = 3^2 5^{j - 1}$ has
+$y / x = 9 / 5 \in (1, 2]$; if $j = b$, then $i \le a - 2$ and
+$y = 3^{i + 2} 5^{b - 1}$ has $y / x = 9 / 5 \in (1, 2]$.
+
+For~(ii), $r = 2$ is~(i). When $r = 3$ ($m = 3^{a_0} 5^{a_1} 7^{a_2}$), either
+$a_0 = 1$ and $m = 105$, whose divisors $(1, 3, 5, 7, 15, 21, 35, 105)$ have
+three $2$-gaps $1 \to 3$, $7 \to 15$, $35 \to 105$ and $B(105) = 4$, or
+$a_0 \ge 2$, where $m_2 = 3^{a_0} 5^{a_1} \ge 45$ has $B(m_2) = 3$ and
+$7 \le 2 m_2 / 9$, giving $B(m) = 3$ by Lemma~\ref{lem:col3merge}. When $r = 4$,
+if $a_0 \ge 2$ then $m_3 = 3^{a_0} 5^{a_1} 7^{a_2} \ge 315$ has $B(m_3) = 3$ and
+$11 \le 70 \le 2 m_3 / 9$, giving $B(m) = 3$; if $a_0 = 1$ then
+$m = 1155 = 3 \cdot 5 \cdot 7 \cdot 11$, whose interior divisors
+$(3, 5, 7, 11, 15, 21, 33, 35, 55, 77, 105, 165, 231, 385)$ form a single
+$2$-dense block, so $B(1155) = 3$. For $r \ge 5$, induction gives
+$B(m_{r-1}) = 3$ on $m_{r-1} = \prod_{i=0}^{r-2} P_i^{a_i} \ge 105 P_{r-2}$, and
+$P_{r-1} < 2 P_{r-2} < 2 m_{r-1} / 9$ yields $B(m) = 3$ by
+Lemma~\ref{lem:col3merge}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cols}\textup{(iii)}]
+Part~(i) gives $T(1, 3) = T(2, 3) = 0$, $T(3, 3) = 9 = \muodd(3)$ (odd), and
+$T(n, 3) = 0$ for prime $n \ge 5$. Let $n \ge 4$ be composite and write
+$m = \muodd(n) = \prod_{i=0}^{r-1} P_i^{a_i}$ via Lemma~\ref{lem:primorial}.
+Factoring $n = u w$ with $u \ge w \ge 2$, we have
+$3^{u - 1} 5^{w - 1} < 3^{u - 1} (3^u)^{w - 1} = 3^{n - 1}$, so $r \ge 2$. If
+$n \ne 8$, then $m \ne 105$ (as $\tau(105) = 8$), Lemma~\ref{lem:col3prim}(ii)
+gives $B(m) = 3$, and every $v = 2^e m'$ with $\tauodd(v) = n$ satisfies
+$v \ge m' \ge m$, so $T(n, 3) = m = \muodd(n)$ (odd). If $n = 8$, comparing the
+minimal odd representatives $3^7 = 2187$, $3^3 \cdot 5 = 135$, and
+$3 \cdot 5 \cdot 7 = 105$ gives $\muodd(8) = 105$ with $B(105) = 4$, while
+$135$ is the second-least odd integer with $8$ divisors (as
+$3 \cdot 5 \cdot 11 = 165 > 135$) and satisfies $B(135) = 3$ by
+Lemma~\ref{lem:col3prim}(i); since $2 \cdot 105 = 210 > 135$, we conclude
+$T(8, 3) = 135$ (odd).
+\end{proof}
+
+\section{Universal Column Non-Monotonicity}\label{sec:nonmono}
+
+\begin{lemma}[Separated prime-power blocks and prime-divisor lower bound]\label{lem:sep}
+The following hold:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item If $m \ge 1$ is odd, $q$ is an odd prime with $q > 4 m$, and $d \ge 1$,
+  then $\tauodd(2 m q^d) = (d + 1) \tau(m)$ and
+  $B(2 m q^d) = (d + 1) B_4(D(m))$.
+\item If $v \ge 1$ and a prime $p$ divides $\tauodd(v)$, then $v \ge 3^{p-1}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(i), Lemma~\ref{lem:dyadic} gives $\tauodd(2 m q^d) = (d + 1)\tau(m)$ and
+$B(2 m q^d) = B_4(D(m q^d))$. Since $q > 4 m$, the $d + 1$ translates
+$q^j D(m)$ ($0 \le j \le d$) are separated by $d$ boundary $4$-gaps
+$m q^j < q^{j+1}$ with $4 m q^j < q^{j+1}$ and each retains $|G_4(D(m))|$
+internal $4$-gaps, giving $|G_4(D(m q^d))| = (d + 1)|G_4(D(m))| + d$ and
+$B_4(D(m q^d)) = (d + 1) B_4(D(m))$. For~(ii), write $v = 2^e m$ with $m$ odd;
+from $p \mid \prod_{q \mid m} (v_q(m) + 1)$, some odd prime $q \mid m$ has
+$v_q(m) + 1 \ge p$, whence $v \ge m \ge q^{p-1} \ge 3^{p-1}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:nonmono}]
+Fix $k \ge 1$ and $N \in \N$. For each $r \ge 1$, the odd primorial
+$m_r = \prod_{i=0}^{r-1} P_i$ satisfies $\tau(m_r) = 2^r$ and
+$B_4(D(m_r)) = 1$ (as in Lemma~\ref{lem:primorial}). Put $v_r = 2 m_r$ if
+$k = 1$, and $v_r = 2 m_r q_r^{k - 1}$ for a Bertrand prime
+$q_r \in (4 m_r, 8 m_r]$ if $k \ge 2$. By Lemma~\ref{lem:sep}(i),
+$\tauodd(v_r) = k \cdot 2^r$ and $B(v_r) = k$. Since $P_i < 3 \cdot 2^i$ by
+induction, $m_r < 3^r 2^{r(r-1)/2} \le 3^{r^2}$ and hence
+\[
+  0 < T(k \cdot 2^r, k) \le v_r \le 2 m_r (8 m_r)^{k - 1}
+    < 3^{k (r^2 + r + 3)}.
+\]
+For a strict inversion above $N$, set $r = N + k + 20 \ge 21$ and pick a
+Bertrand prime $p \in (2^{r - 1}, 2^r)$; then $n_1 = k p$ and
+$n_2 = k \cdot 2^r$ satisfy $N \le n_1 < n_2$. Applying Lemma~\ref{lem:sep}(i)
+to $m = 3^{p-1}$ (with an odd prime $q > 4 \cdot 3^{p-1}$ when $k \ge 2$, or
+$2 \cdot 3^{p-1}$ when $k = 1$) gives $T(n_1, k) > 0$, and
+Lemma~\ref{lem:sep}(ii) gives $T(n_1, k) \ge 3^{p-1} \ge 3^{2^{r-1}}$. Because
+$(t + 2)^3 \le 2^{t - 1}$ for all $t \ge 13$ and $k \le r$, we have
+$k (r^2 + r + 3) < (r + 2)^3 \le 2^{r - 1}$, whence
+$0 < T(n_2, k) < 3^{k(r^2 + r + 3)} < 3^{2^{r-1}} \le T(n_1, k)$.
+
+For a strict ascent above $N$, set $m_1 = k \cdot 2^{N + 1} \ge N$, so
+$T(m_1, k) > 0$, and pick a prime $p > \max(m_1, T(m_1, k)) + 2$. Setting
+$m_2 = k p > m_1$, we have $T(m_2, k) > 0$ as above and
+$T(m_2, k) \ge 3^{p-1} > p > T(m_1, k)$ by Lemma~\ref{lem:sep}(ii).
+\end{proof}
+
+\section{Formal Verification in Lean~4}\label{sec:lean}
+
+All definitions, lemmas, and theorems in this paper are formalized and
+mechanically verified in Lean~4 (toolchain \texttt{v4.35.0-rc2}) with Mathlib in
+the module \leanid{OeisA400412.lean} within namespace \leanid{OeisA400412}, importing only the two modules
+\texttt{Mathlib.NumberTheory.Bertrand} and
+\texttt{Mathlib.NumberTheory.Chebyshev}. Each exported theorem depends only on
+the standard axioms \leanid{propext}, \leanid{Classical.choice}, and
+\leanid{Quot.sound}, with no unproved assumptions or native reflection.
+
+The twelve public definitions are the odd-divisor count
+\leandecl{oddDivisorCount}{51} ($\tauodd$), the list block counter
+\leandecl{countTwoDenseBlocks}{57}, the divisor block count
+\leandecl{twoDenseBlocks}{64} ($B$), the triangle
+\leandecl{T}{69} ($T(n, k)$), the odd minimum
+\leandecl{oddT}{74} ($\Todd$), the minimal odd integer
+\leandecl{minOddWithDivisors}{78} ($\muodd$), the Dyck-path step bound
+\leandecl{srsRowBound}{83} ($r(v)$), the signed step
+\leandecl{srsStep}{88} ($\delta(v, i)$), the diagonal width
+\leandecl{srsWidth}{96} ($w(v, j)$), the auxiliary and full positive-run
+counters \leandecl{countPosRunsAux}{100} and \leandecl{countPosRuns}{108}, and
+the part count \leandecl{srsParts}{113} ($\PSRS$). Table~\ref{tab:lean} maps each main result
+of this paper to its corresponding exported theorem and exact line number in
+\leanid{OeisA400412.lean}.
+
+\begin{table}[ht]
+\centering
+\caption{Exported theorems in \leanid{OeisA400412.lean} and their correspondence
+with the results of this paper.}\label{tab:lean}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.44\textwidth}>{\raggedright\arraybackslash}p{0.51\textwidth}@{}}
+\toprule
+Lean~4 theorem (\texttt{\#L}) & Paper statement and content \\
+\midrule
+\leandecl{srsParts\_eq\_twoDenseBlocks}{985} &
+  Proposition~\ref{prop:srs}: $\PSRS(v) = B(v)$ for all $v \ge 1$ \\
+\leandecl{T\_eq\_srs\_sInf}{1077} &
+  Proposition~\ref{prop:srs}: equivalence of both definitions of $T(n, k)$ \\
+\leandecl{vanishing\_and\_prime\_rows}{1254} &
+  Theorem~\ref{thm:cols}(i): vanishing and exact prime rows \\
+\leandecl{col1\_and\_col2\_classification}{1747} &
+  Theorem~\ref{thm:cols}(ii): closed form and parity of columns $1, 2$ \\
+\leandecl{row8\_col3\_eq}{2709} &
+  Theorem~\ref{thm:cols}(iii): $T(8, 3) = 135$, $\muodd(8) = 105$, $B(105) = 4$ \\
+\leandecl{col3\_classification\_and\_odd}{2929} &
+  Theorem~\ref{thm:cols}(iii): column~$3$ support, oddness, $T(n, 3) = \muodd(n)$ \\
+\leandecl{column\_infinitely\_nonmonotone}{3148} &
+  Theorem~\ref{thm:nonmono}: inversions and ascents in every column $k \ge 1$ \\
+\leandecl{hoft\_conjecture\_two}{4402} &
+  Theorem~\ref{thm:2p}(i): Conjecture~(2) and $T(10, 4) = 0$ \\
+\leandecl{twice\_prime\_support\_and\_odd}{4453} &
+  Theorem~\ref{thm:2p}(ii)--(iii): support and oddness on rows $2p$ \\
+\leandecl{col27\_prime\_square\_exact}{8009} &
+  Theorem~\ref{thm:psq}(i): $T(p^2, 27)$ and $\Todd(p^2, 27)$ for $p \ge 17$ \\
+\leandecl{prime\_square\_odd\_below\_27}{8134} &
+  Theorem~\ref{thm:psq}(ii): $T(p^2, k)$ odd for $p \ge 17$, $3 \le k \le 26$ \\
+\leandecl{col33\_prime\_square\_exact}{8304} &
+  Theorem~\ref{thm:psq}(iii): $T(p^2, 33)$ and $\Todd(p^2, 33)$ for $p \ge 19$ \\
+\leandecl{col55\_prime\_square\_exact}{8476} &
+  Theorem~\ref{thm:psq}(iv): $T(p^2, 55)$ ($p \ge 29$) and $\Todd(p^2, 55)$ ($p \ge 31$) \\
+\leandecl{hoft\_conjecture\_one\_false}{8669} &
+  Corollary~\ref{cor:conj1}: refutation of Hoft's Conjecture~(1) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+
+\bibitem{AlaogluErdos1944}
+L.~Alaoglu and P.~Erdos, \emph{On highly composite and similar numbers}, Trans.
+Amer. Math. Soc. \textbf{56} (1944), no.~3, 448--469,
+\url{https://doi.org/10.2307/1990319}.
+
+\bibitem{Brown2006}
+R.~Brown, \emph{The minimal number with a given number of divisors}, J. Number
+Theory \textbf{116} (2006), no.~1, 150--158,
+\url{https://doi.org/10.1016/j.jnt.2005.04.004}.
+
+\bibitem{HoftSigma}
+H.~F.~W.~Hoft, \emph{A proof that the symmetric representation of sigma equals
+sigma}, OEIS Foundation Inc., linked in sequence A280851,
+\url{https://oeis.org/A280851/a280851.pdf}.
+
+\bibitem{HoftA400412}
+H.~F.~W.~Hoft, \emph{Entry A400412 in The On-Line Encyclopedia of Integer
+Sequences}, authored September~25, 2026 (created October~14, 2026; revision~27,
+October~25, 2026; comment by O.~E.~Pol, October~16, 2026), OEIS Foundation Inc.,
+\url{https://oeis.org/A400412}.
+
+\bibitem{Hoft2026Mar}
+H.~F.~W.~Hoft, \emph{Theorems relating to conjectures by Omar E. Pol},
+March~21, 2026, OEIS Foundation Inc., linked in sequence A237270,
+\url{https://oeis.org/A237270/a237270_4.pdf}.
+
+\bibitem{Levinstein2026}
+S.~Levinstein, \emph{Symmetric representation subparts and maximal $2$-dense
+divisor blocks: proof of Omar E. Pol's OEIS A400974, A280940, and A384225
+conjectures}, Zenodo preprint, November~26, 2026,
+\url{https://doi.org/10.5281/zenodo.24556521}.
+
+\bibitem{PolOEIS}
+O.~E.~Pol, \emph{Entries A237271 and A398694 in The On-Line Encyclopedia of
+Integer Sequences}, OEIS Foundation Inc., \url{https://oeis.org/A237271} and
+\url{https://oeis.org/A398694}.
+
+\bibitem{Saias1997}
+E.~Saias, \emph{Entiers \`a diviseurs denses~1}, J. Number Theory \textbf{62}
+(1997), no.~1, 163--191, \url{https://doi.org/10.1006/jnth.1997.2057}.
+
+\bibitem{Verhoeff1999}
+T.~Verhoeff, \emph{Rectangular and trapezoidal arrangements}, J. Integer Seq.
+\textbf{2} (1999), Article~99.1.6,
+\url{https://cs.uwaterloo.ca/journals/JIS/trapzoid.html}.
+
+\end{thebibliography}
+
+\end{document}
